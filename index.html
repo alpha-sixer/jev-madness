@@ -2,7 +2,7 @@
 <html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Visual search · Jev Madness</title>
 <style>
-*{box-sizing:border-box} [hidden],:empty:is(#note,#cards){display:none}
+*{box-sizing:border-box}[hidden]{display:none!important} [hidden],:empty:is(#note,#cards){display:none}
 :root{color-scheme:dark;--pink:#ff5697;--green:#5bf794;--muted:#b7b7c2;--line:#323239}
 body{margin:auto;max-width:940px;padding:0 20px calc(28px + env(safe-area-inset-bottom));background:#0e0e12;color:#faf9fc;font:15px/1.45 system-ui}
 header,header b,footer,.pick,.result,#cards,#run{display:flex;align-items:center;gap:10px}
@@ -13,14 +13,14 @@ header svg,em{color:var(--pink);font-style:normal}
 h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.065em;line-height:1.08;margin:28px 0 20px}
 .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pick{min-width:0;background:#19191f;border:1px solid var(--line);border-radius:16px;padding:10px;gap:12px}
-label{position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+label{min-height:48px;position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .pick img,canvas{object-fit:contain;width:56px;height:56px;flex:none;border-radius:10px;background:#070709}
 label span{min-width:0;flex:1}label b,label small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 label small,footer,details,.info{color:var(--muted);font-size:13px}
 label svg{color:var(--muted);margin-right:6px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;background:#282830}
-button:disabled{opacity:.6;cursor:wait}button:active{transform:scale(.985)}
+button:disabled{opacity:.6;cursor:not-allowed}button:active{transform:scale(.985)}
 label:focus-within,button:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
 .pick button{min-width:44px;font-size:21px}
 #run{width:100%;background:var(--pink);justify-content:center;color:#1e0811;font-weight:750;font-size:17px;min-height:54px;margin:14px 0 18px}
@@ -52,12 +52,12 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
 <h1>Find the <em>match.</em></h1>
 <svg width="0" height="0" style="position:absolute"><symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol></svg>
 <div class=inputs>
-<div class=pick><label><img id=preview src="/reference" alt=""><span><b>Upload reference</b><small id=refname>TypeSafe logo</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=ref accept="image/*" aria-label="Upload reference"></label><button hidden id=reset aria-label="Restore TypeSafe logo">↺</button></div>
-<div class=pick><label><img id=thumb src="/sample" alt=""><span><b>Upload search image</b><small id=filename>Original puzzle</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=file accept="image/*" aria-label="Upload search image"></label><button hidden id=sample aria-label="Restore original puzzle">↺</button></div>
+<div class=pick><label><img id=preview hidden alt=""><span><b>Upload reference</b><small id=refname>What to find</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=ref accept="image/*" aria-label="Upload reference"></label><button hidden id=reset aria-label="Clear reference">×</button></div>
+<div class=pick><label><img id=thumb hidden alt=""><span><b>Upload search image</b><small id=filename>Where to look</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=file accept="image/*" aria-label="Upload search image"></label><button hidden id=clearSearch aria-label="Clear search image">×</button></div>
 </div>
-<button id=run><span id=action>Find with Jev</span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<button id=run disabled><span id=action>Find with Jev</span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 <div id=note role=status aria-live=polite></div>
-<div id=stage><img id=board alt="Image being searched" src="/sample"><div id=ring hidden></div></div>
+<div id=stage hidden><img id=board alt="Image being searched"><div id=ring hidden></div></div>
 <div id=cards></div>
 <footer><span>JPG or PNG · 5 MB per image</span><a href="https://github.com/alpha-sixer/jev-madness">GitHub ↗</a></footer>
 <details><summary>Search tips &amp; privacy</summary>Use one clear reference and a search image with separate objects on a plain background. Jev receives your full reference and crops of detected objects. This app keeps no uploads. Scores compare items within each pair and can be wrong.</details>
@@ -74,7 +74,8 @@ function lock(value){
  document.body.classList.toggle('searching',value)
  $('action').textContent=value?'Working…':'Find with Jev'
  busy=value
- for(const id of ['file','sample','ref','reset','run'])$(id).disabled=value
+ for(const id of ['file','clearSearch','ref','reset'])$(id).disabled=value
+ run.disabled=value||!file||!reference
 }
 async function load(f,ref=false){
  if(!f||busy)return
@@ -94,37 +95,35 @@ async function load(f,ref=false){
   if(blob?.size>5242880)blob=await new Promise(done=>c.toBlob(done,'image/jpeg',.94))
   if(!blob||blob.size>5242880)throw Error()
   lock(false)
-  if(ref)changeRef(blob,f.name)
-  else select(new File([blob],f.name,{type:blob.type}))
+  setImage(ref,blob,f.name)
  }catch{
-  lock(false);run.disabled=true
+  lock(false);setImage(ref,null)
   note.textContent='Could not load that image. Choose another JPG or PNG.'
  }finally{URL.revokeObjectURL(img.src)}
 }
-function changeRef(f,name){
- if(reference)URL.revokeObjectURL($('preview').src)
- reference=f
- $('preview').src=f?URL.createObjectURL(f):'/reference'
- $('refname').textContent=f?name:'TypeSafe logo'
- $('reset').hidden=!f
- select(file)
+function setImage(ref,blob,name){
+ clearResult()
+ const preview=$(ref?'preview':'thumb')
+ if(preview.src)URL.revokeObjectURL(preview.src)
+ if(blob)preview.src=URL.createObjectURL(blob)
+ else preview.removeAttribute('src')
+ preview.hidden=$(ref?'reset':'clearSearch').hidden=!blob
+ if(ref){
+  reference=blob
+  $('refname').textContent=name||'What to find'
+ }else{
+  file=blob
+  $('filename').textContent=name||'Where to look'
+  stage.hidden=!file
+  if(file)board.src=preview.src
+  else board.removeAttribute('src')
+ }
+ run.disabled=!file||!reference
 }
-$('ref').onchange=e=>{load(e.target.files[0],true).finally(()=>{e.target.value=''})}
-$('reset').onclick=()=>changeRef(null)
-function select(f){
- if(busy)return
- if(file)URL.revokeObjectURL(board.src)
- file=f;clearResult()
- run.disabled=!!f&&(f.size>5242880||!['image/png','image/jpeg'].includes(f.type))
- board.src=f&&!run.disabled?URL.createObjectURL(f):'/sample'
-
- $('thumb').src=board.src
- $('filename').textContent=f?f.name:'Original puzzle'
- $('sample').hidden=!f
- if(run.disabled)note.textContent='Choose a JPG or PNG under 5 MB.'
+for(const [id,button] of [['ref','reset'],['file','clearSearch']]){
+ $(id).onchange=e=>load(e.target.files[0],id==='ref').finally(()=>{e.target.value=''})
+ $(button).onclick=()=>setImage(id==='ref',null)
 }
-$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
-$('sample').onclick=()=>select(null)
 const stage=$('stage')
 stage.ondragover=e=>{e.preventDefault();stage.classList.add('over')}
 stage.ondragleave=()=>stage.classList.remove('over')
@@ -177,18 +176,17 @@ function show(r){
  if(picks.length===1)$('cards').firstChild.click()
 }
 run.onclick=async()=>{
+ if(busy||!reference||!file)return
  clearResult();lock(true)
  $('action').textContent='Searching…'
  try{
 
   await board.decode()
-  const puzzle=file||await (await fetch('/sample')).blob()
-  const body=reference?new Blob([reference,puzzle]):puzzle
-  const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Reference-Bytes':String(reference?.size||0)},body})
+  const body=new Blob([reference,file])
+  const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Reference-Bytes':String(reference.size)},body})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   show(data)
  }catch(e){note.textContent=e.message}finally{lock(false)}
 }
-select(null)
 </script></html>

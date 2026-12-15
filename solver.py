@@ -1,13 +1,11 @@
 """One visual search. No saved coordinates, score tables or second round."""
 import base64
 import random
-from pathlib import Path
 
 import cv2 as cv
 import numpy as np
 import requests
 
-REFERENCE = Path(__file__).with_name("reference.jpg")
 URL = "https://api.typesafe.ai/v1/systemone"
 
 
@@ -70,22 +68,21 @@ def png_asset(image):
 
 
 def reference_asset(reference):
-    if reference:
-        photo = cv.imdecode(np.frombuffer(reference, np.uint8), cv.IMREAD_COLOR)
-        if photo is None or not reference.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
-            raise ValueError("Choose a JPG or PNG reference.")
-        h, w = photo.shape[:2]
-        if max(h,w) > 1568:
-            scale = 1568 / max(h,w)
-            photo = cv.resize(photo, (max(1,round(w*scale)), max(1,round(h*scale))), interpolation=cv.INTER_AREA)
-        h, w = photo.shape[:2]
-        dy, dx = max(0,280-h), max(0,280-w)
-        photo = cv.copyMakeBorder(photo, dy//2, dy-dy//2, dx//2, dx-dx//2, cv.BORDER_CONSTANT)
-        return png_asset(photo)
-    return reference_asset(REFERENCE.read_bytes())
+    photo = cv.imdecode(np.frombuffer(reference, np.uint8), cv.IMREAD_COLOR)
+    if photo is None or not reference.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
+        raise ValueError("Choose a JPG or PNG reference.")
+    h, w = photo.shape[:2]
+    if max(h,w) > 1568:
+        scale = 1568 / max(h,w)
+        photo = cv.resize(photo, (max(1,round(w*scale)), max(1,round(h*scale))), interpolation=cv.INTER_AREA)
+    h, w = photo.shape[:2]
+    dy, dx = max(0,280-h), max(0,280-w)
+    photo = cv.copyMakeBorder(photo, dy//2, dy-dy//2, dx//2, dx-dx//2, cv.BORDER_CONSTANT)
+    return png_asset(photo)
 
 
-def build(image, boxes, reference=None):
+
+def build(image, boxes, reference):
     assets = {"ref-8bc571ab": reference_asset(reference)}
     order = list(range(len(boxes)))
     random.Random(20261214).shuffle(order)  # Repeatable pairings for comparisons.

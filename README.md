@@ -1,6 +1,6 @@
 # Jev Madness
 
-One reference image, one search image, one Jev request. Built for [Zach’s visual search challenge](https://x.com/prodnotgod/status/2132626327610278035). The original reference comes from [TypeSafe’s profile](https://pbs.twimg.com/profile_images/2100293691227447296/bVoZ2u00_200x200.jpg).
+One reference image, one search image, one Jev request. Built for [Zach’s visual search challenge](https://x.com/prodnotgod/status/2132626327610278035).
 
 ## Try it locally
 
@@ -12,7 +12,7 @@ python3.12 -m venv .venv
 .venv/bin/python -c 'import os,getpass; os.environ["TYPESAFE_API_KEY"]=getpass.getpass("TypeSafe key: "); from app import app; app.run(port=5164)'
 ```
 
-Open http://127.0.0.1:5164. Choose what to find and where to look, or keep the defaults. Each live search sends the full reference and detected candidate crops to TypeSafe. Uploads are processed in memory. Avoid sensitive images. The demo uses the original artwork, which belongs to its creators.
+Open http://127.0.0.1:5164. Upload a reference and a search image to enable Find with Jev. Clear either image with ×. Each live search sends the full reference and detected candidate crops to TypeSafe. Uploads are processed in memory. Avoid sensitive images.
 
 ## One search path
 

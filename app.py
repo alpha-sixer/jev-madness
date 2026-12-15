@@ -6,21 +6,12 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 import requests
-from flask import Flask, request, send_file
+from flask import Flask, request
 
 from solver import ask, build, extract, rank
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
-
-@app.get("/reference")
-def reference_image():
-    return send_file(Path(__file__).parent / "reference.jpg")
-
-
-@app.get("/sample")
-def sample():
-    return send_file(Path(__file__).parent / "demo/puzzle.jpg")
 
 
 @app.get("/")
@@ -35,8 +26,8 @@ def search():
         return {"error": "Use the upload page."}, 400
     data = request.get_data()
     size = request.headers.get("X-Reference-Bytes", 0, type=int)
-    if size is None or not 0 <= size <= 5242880 or not 0 < len(data)-size <= 5242880:
-        return {"error": "Choose two files under 5 MB each."}, 400
+    if size is None or not 0 < size <= 5242880 or not 0 < len(data)-size <= 5242880:
+        return {"error": "Both images are required, up to 5 MB each."}, 400
     reference, data = data[:size], data[size:]
     if not data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
         return {"error": "Choose a JPG or PNG."}, 400

@@ -1,5 +1,4 @@
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import cv2
@@ -12,21 +11,25 @@ from solver import extract
 class SearchTest(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
-        self.board = Path(__file__).with_name("demo").joinpath("puzzle.jpg").read_bytes()
+        image = np.zeros((400, 600, 3), np.uint8)
+        for x in [50,250,450]:
+            image[100:300,x:x+100,0] = 255
+        self.reference = cv2.imencode(".png",image[:, :200])[1].tobytes()
 
     def send(self, data):
-        return self.client.post("/search", data=data, headers={"X-Puzzle": "1"})
+        return self.client.post("/search", data=self.reference+data, headers={
+            "X-Puzzle":"1", "X-Reference-Bytes":str(len(self.reference))})
 
-    def test_puzzle_changes(self):
-        img = cv2.imdecode(np.frombuffer(self.board, np.uint8), 1)
-        for scene in [img, 255-img, img[:,:,::-1].copy(), cv2.resize(img, None, fx=.7, fy=.7)]:
-            boxes = extract(scene)
-            self.assertTrue(1400 < len(boxes) < 1500)
-            # Check the known location in tests only, independent of candidate numbering.
-            px, py = 1186*scene.shape[1]/1671, 613*scene.shape[0]/941
-            hits = [w for x,y,w,h in boxes if x<=px<x+w and y<=py<y+h]
-            self.assertEqual(len(hits), 1)
-            self.assertLess(hits[0], .03*scene.shape[1])
+    def test_color_and_scale(self):
+        image = cv2.imdecode(np.frombuffer(self.reference,np.uint8),1)
+        for scene in [image, 255-image, image[:,:,::-1].copy(), cv2.resize(image,None,fx=.7,fy=.7)]:
+            self.assertEqual(len(extract(scene)),1)
+
+    def test_missing_uploads(self):
+        for size in (0, len(self.reference)):
+            result = self.client.post("/search", data=self.reference, headers={
+                "X-Puzzle":"1", "X-Reference-Bytes":str(size)})
+            self.assertEqual(result.status_code,400)
 
     @patch.dict("os.environ", TYPESAFE_API_KEY="fake")
     @patch("solver.requests.post")
