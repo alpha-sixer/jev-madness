@@ -1,55 +1,85 @@
 <!doctype html>
-<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Visual search · Jev Madness</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1180px;background:#101014;color:#f8f6ef;font:16px/1.45 system-ui}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-header{padding-bottom:20px;border-bottom:1px solid #34343a;font-weight:700}small,footer{font:12px ui-monospace,monospace;letter-spacing:.07em;color:#bebec9}
-h1{font-size:clamp(46px,7vw,88px);letter-spacing:-.07em;line-height:1;margin:38px 0 14px}p{color:#c3c3ce;max-width:650px;margin:10px 0 22px}
-em{color:#ff3887;font-style:normal}button{background:#292930;color:white;border:1px solid #44444e;padding:13px 19px;border-radius:10px;font:600 15px system-ui;cursor:pointer}
-button:hover{filter:brightness(1.18)}button:disabled{opacity:.45;cursor:default}#run{background:#a5f8d7;color:#101014;border-color:transparent}
-#stage{background:#050506;border-radius:16px;overflow:hidden;position:relative;line-height:0;border:1px solid #34343a}
-#stage.over{outline:3px dashed #a5f8d7}#board{width:100%;display:block}#ring{position:absolute;transform:translate(-50%,-50%);border:3px solid #a5f8d7;border-radius:50%;box-shadow:0 0 0 2px black,0 0 0 3000px #0009;aspect-ratio:1;min-width:24px}
-#actions{margin:14px 0}#note{color:#a5f8d7;font-size:15px;margin:16px 0;min-height:22px}
-#cards{display:flex;gap:12px;flex-wrap:wrap}#cards button{display:flex;gap:14px;align-items:center;flex:1;text-align:left}
-[aria-pressed=true]{border-color:#a5f8d7}canvas{background:black;border-radius:7px}footer{margin:24px 0}a{color:inherit}
-@media(max-width:640px){body{padding:15px}button{flex:auto;padding:11px}#actions{gap:8px}#cards button{min-width:100%}}
-#refrow{display:flex;align-items:center;gap:12px;background:#1e1e27;padding:12px;border-radius:12px;flex-wrap:wrap}
-#refrow img{width:120px;height:80px;object-fit:contain;background:#111;border-radius:8px}
-#refrow button{font-size:14px;padding:10px}#refrow div{flex:1;min-width:150px}
-#reset{border:none;background:none;text-decoration:underline}
-#choose{display:block;position:relative;padding:13px 16px;overflow:hidden;border-radius:10px;background:#a5f8d7;color:#101014;font-weight:650;text-align:center;cursor:pointer}
-#ref{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-#status:not(:empty){width:100%;color:#a5f8d7;letter-spacing:0;overflow-wrap:anywhere}
-#status:empty{display:none}
-#choose:focus-within{outline:2px solid pink}
-#note .no-match{display:block;color:#ff626b;font-size:26px;font-weight:800;line-height:1.2;margin-bottom:5px}
-#note:has(.no-match){color:#dddde5}
+*{box-sizing:border-box} [hidden],:empty:is(#note,#cards){display:none}
+:root{color-scheme:dark;--pink:#ff5697;--green:#5bf794;--muted:#b7b7c2;--line:#323239}
+body{margin:auto;max-width:940px;padding:0 20px calc(28px + env(safe-area-inset-bottom));background:#0e0e12;color:#faf9fc;font:15px/1.45 system-ui}
+header,header b,footer,.pick,.result,#cards,#run{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;color:var(--muted);font-size:13px}
+header{height:68px;border-bottom:1px solid var(--line)}header b{font-size:18px;letter-spacing:-.04em;color:white}
+a{color:inherit;text-decoration:none;padding:12px 0}svg{flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header svg,em{color:var(--pink);font-style:normal}
+h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.065em;line-height:1.08;margin:28px 0 20px}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pick{min-width:0;background:#19191f;border:1px solid var(--line);border-radius:16px;padding:10px;gap:12px}
+label{position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pick img,canvas{object-fit:contain;width:56px;height:56px;flex:none;border-radius:10px;background:#070709}
+label span{min-width:0;flex:1}label b,label small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label small,footer,details,.info{color:var(--muted);font-size:13px}
+label svg{color:var(--muted);margin-right:6px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;background:#282830}
+button:disabled{opacity:.6;cursor:wait}button:active{transform:scale(.985)}
+label:focus-within,button:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.pick button{min-width:44px;font-size:21px}
+#run{width:100%;background:var(--pink);justify-content:center;color:#1e0811;font-weight:750;font-size:17px;min-height:54px;margin:14px 0 18px}
+#stage{border-radius:16px;overflow:hidden;position:relative;background:black;outline:1px solid var(--line)}
+#stage.over{outline:2px dashed var(--pink)}#board{display:block;width:100%}
+#ring{position:absolute;transform:translate(-50%,-50%);border:3px solid var(--accent,var(--green));min-width:22px;min-height:22px;box-shadow:0 0 0 2px #101014,0 0 22px var(--accent),0 0 0 3000px #000a;animation:focus .5s ease-out}
+.searching #stage:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#ff569767 49%,white 50%,transparent 51%);animation:scan 1.5s ease-in-out infinite alternate}
+#note:not(:empty){margin:0 0 16px;overflow-wrap:anywhere}
+#note[data-kind]{background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 10%,#111115),#15151a);border:1px solid color-mix(in srgb,var(--accent) 35%,#111115);padding:16px;border-radius:16px;animation:reveal .32s ease-out}
+.result{color:var(--accent);font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:820;letter-spacing:-.055em}
+.result svg{width:1em;height:1em;animation:pop .45s ease-out}
+.reason{margin-top:8px;font-size:14px}.info{margin-top:8px;font-variant-numeric:tabular-nums}
+#cards{margin-top:12px;gap:8px}#cards button{display:flex;align-items:center;gap:8px;padding:8px;flex:1;font-weight:650;border:1px solid var(--line)}
+#cards [aria-pressed=true]{border-color:var(--accent)}#cards canvas{width:46px;height:46px}
+footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}details{max-width:64ch}
+@keyframes reveal{from{opacity:0;transform:translateY(7px)}}
+@keyframes pop{from{transform:scale(.5)}65%{transform:scale(1.14)}}
+@keyframes focus{from{transform:translate(-50%,-50%) scale(1.8);opacity:.2}}
+@keyframes scan{from{transform:translateY(-50%)}to{transform:translateY(50%)}}
+@media(max-width:660px){
+ body{padding-inline:14px}header{height:56px;font-size:12px}header b{font-size:16px}h1{margin:20px 0 16px}
+ .inputs{grid-template-columns:1fr;gap:8px}.pick{padding:8px 10px}.pick img{width:46px;height:46px}
+ #note[data-kind]{padding:13px}#cards button{font-size:13px;flex-wrap:wrap}#cards canvas{width:38px;height:38px}
+ #run{margin:10px 0 14px;min-height:50px}.info{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*:after{animation:none!important}.searching #stage:after{display:none}}
 </style>
-<header><span><em>◆</em> &nbsp;Jev Madness</span><small>01 / VISUAL SEARCH</small></header>
+<header><b><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></svg>Jev Madness</b><a href="https://x.com/prodnotgod/status/2132626327610278035">Original challenge ↗</a></header>
 <h1>Find the <em>match.</em></h1>
-<p>Upload what to find, then upload where to look. Works best with distinct objects on a simple background.</p>
-<div id=refrow><img id=preview src="/reference" alt="Reference image"><div><small>LOOK FOR</small><br><b id=refname>TypeSafe</b></div>
-<label id=choose>Upload reference<input type=file id=ref accept="image/*" aria-label="Upload reference"></label><small id=status role=status></small><button hidden id=reset>Reset to TypeSafe</button></div>
-<p style="font-size:14px;margin:8px 0 16px">Jev sees your entire reference photo, including lettering and background. Choose one clear subject. A face match is a visual suggestion, not proof of identity.</p>
-<div class=row><small>SEARCH IN</small></div>
-<div class=row id=actions><input type=file accept="image/*" id=file hidden><button id=upload>Upload search image</button><button id=sample>Original puzzle</button><button id=run>Find with Jev →</button></div>
-<div id=note role=status></div>
-<div id=stage><img id=board alt="Puzzle board" src="/sample"><div id=ring hidden></div></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol></svg>
+<div class=inputs>
+<div class=pick><label><img id=preview src="/reference" alt=""><span><b>Upload reference</b><small id=refname>TypeSafe logo</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=ref accept="image/*" aria-label="Upload reference"></label><button hidden id=reset aria-label="Restore TypeSafe logo">↺</button></div>
+<div class=pick><label><img id=thumb src="/sample" alt=""><span><b>Upload search image</b><small id=filename>Original puzzle</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=file accept="image/*" aria-label="Upload search image"></label><button hidden id=sample aria-label="Restore original puzzle">↺</button></div>
+</div>
+<button id=run><span id=action>Find with Jev</span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<div id=note role=status aria-live=polite></div>
+<div id=stage><img id=board alt="Image being searched" src="/sample"><div id=ring hidden></div></div>
 <div id=cards></div>
-<footer><span>JPG / PNG · UP TO 5 MB · 4 MEGAPIXELS</span><a href="https://x.com/prodnotgod/status/2132626327610278035">ORIGINAL CHALLENGE ↗</a></footer>
-<p>Live searches send the selected reference image and crops of the detected objects to TypeSafe for scoring. This app keeps no uploads. A score compares one pair with the reference. Even the highest score can be wrong.</p>
+<footer><span>JPG or PNG · 5 MB per image</span><a href="https://github.com/alpha-sixer/jev-madness">GitHub ↗</a></footer>
+<details><summary>Search tips &amp; privacy</summary>Use one clear reference and a search image with separate objects on a plain background. Jev receives your full reference and crops of detected objects. This app keeps no uploads. Scores compare items within each pair and can be wrong.</details>
 <script>
 const $=id=>document.getElementById(id), board=$('board'), note=$('note'), ring=$('ring'), run=$('run')
 let file=null, busy=false, reference=null
+function clearResult(){
+ delete note.dataset.kind
+ note.replaceChildren()
+ ring.hidden=true
+ $('cards').replaceChildren()
+}
 function lock(value){
+ document.body.classList.toggle('searching',value)
+ $('action').textContent=value?'Working…':'Find with Jev'
  busy=value
- for(const id of ['upload','sample','ref','reset','run'])$(id).disabled=value
+ for(const id of ['file','sample','ref','reset','run'])$(id).disabled=value
 }
 async function load(f,ref=false){
  if(!f||busy)return
 
- lock(true)
+ clearResult();lock(true)
  const img=new Image()
  img.src=URL.createObjectURL(f)
  note.textContent='Reading '+f.name+'…'
@@ -75,8 +105,7 @@ function changeRef(f,name){
  if(reference)URL.revokeObjectURL($('preview').src)
  reference=f
  $('preview').src=f?URL.createObjectURL(f):'/reference'
- $('refname').textContent=f?'Full photo':'TypeSafe'
- $('status').textContent=f?'✓ Loaded '+name+' · Full image':''
+ $('refname').textContent=f?name:'TypeSafe logo'
  $('reset').hidden=!f
  select(file)
 }
@@ -85,13 +114,15 @@ $('reset').onclick=()=>changeRef(null)
 function select(f){
  if(busy)return
  if(file)URL.revokeObjectURL(board.src)
- file=f;ring.hidden=true;$('cards').replaceChildren()
+ file=f;clearResult()
  run.disabled=!!f&&(f.size>5242880||!['image/png','image/jpeg'].includes(f.type))
  board.src=f&&!run.disabled?URL.createObjectURL(f):'/sample'
 
- note.textContent=run.disabled?'Choose a JPG or PNG under 5 MB.':reference?'Custom reference · One live request':f?'Ready for one live request · '+f.name:'Original puzzle · One live request'
+ $('thumb').src=board.src
+ $('filename').textContent=f?f.name:'Original puzzle'
+ $('sample').hidden=!f
+ if(run.disabled)note.textContent='Choose a JPG or PNG under 5 MB.'
 }
-$('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
 $('sample').onclick=()=>select(null)
 const stage=$('stage')
@@ -105,23 +136,26 @@ function decide(top,target){
   return {picks:top.slice(0,2),message:'Uncertain · Two items scored too close together. Tap to compare.'}
  return {picks:top.slice(0,1),message:'Match found · #'+top[0].id}
 }
-function noMatch(detail){
- const title=document.createElement('strong')
- title.className='no-match'
- title.textContent='No match found'
- note.replaceChildren(title,detail)
-}
 function show(r){
  const {picks,message}=decide(r.top,r.target)
- ring.hidden=true
- $('cards').replaceChildren()
- const details='Live · '+r.seconds.toFixed(2)+'s on server · '+r.tokens.toLocaleString()+' input tokens'+' · '+r.count.toLocaleString()+' candidates'
- if(!r.count)noMatch('No distinct objects detected. Try a clearer background.')
- else if(!picks.length)noMatch(message.split(' · ')[1])
- else note.textContent=message
+ clearResult()
+ const [kind,title,color,path]=[
+  ['miss','No match found','#ff696f','M8 8l8 8M16 8l-8 8'],
+  ['hit','Match found','#5bf794','M7 12l3 3 7-7'],
+  ['close','Close call','#ffca70','M12 7v6m0 4v.1']
+ ][picks.length]
+ document.body.style.setProperty('--accent',color)
+ note.dataset.kind=kind
+ note.innerHTML='<div class="result"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="'+path+'"/></svg>'+title+'</div>'
+ if(kind!=='hit'){
+  const reason=document.createElement('div')
+  reason.className='reason'
+  reason.textContent=r.count?message.split(' · ')[1]:'No distinct objects detected. Try a clearer background.'
+  note.append(reason)
+ }
  const info=document.createElement('div')
- info.style.cssText='font-size:13px;color:#bebec9;margin-top:6px'
- info.textContent=details
+ info.className='info'
+ info.textContent=r.count.toLocaleString()+' candidates · '+r.seconds.toFixed(2)+'s · '+r.tokens.toLocaleString()+' input tokens'
  note.append(info)
  for(const item of picks){
   const [x,y,w,h]=item.box, tile=document.createElement('canvas'),btn=document.createElement('button')
@@ -143,8 +177,8 @@ function show(r){
  if(picks.length===1)$('cards').firstChild.click()
 }
 run.onclick=async()=>{
- lock(true);ring.hidden=true;$('cards').replaceChildren()
- note.textContent='Pairing objects and asking Jev…'
+ clearResult();lock(true)
+ $('action').textContent='Searching…'
  try{
 
   await board.decode()
