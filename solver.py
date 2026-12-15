@@ -10,12 +10,12 @@ import requests
 
 
 def solve(reference, image):
-    boxes = extract(image)
+    boxes, dense = extract(image, reference.shape)
     if not boxes:
         return {"result": "no match", "candidates": 0}
     order = list(range(len(boxes)))
     random.Random(20261214).shuffle(order)  # Reproducible draw, independent of the target.
-    answers = ask_jev(reference, image, [boxes[i] for i in order])
+    answers = ask_jev(reference, image, [boxes[i] for i in order], dense)
 
     # Jev scores each side. Ignore the blank side of an odd final pair.
     ranked = []
@@ -26,12 +26,19 @@ def solve(reference, image):
     ranked.sort(key=lambda item: item["score"], reverse=True)
     if answers["target"]["noul"] <= .5 or ranked[0]["score"] <= .5:
         return {"result": "no match", "candidates": len(boxes)}
+    if dense:
+        places = consensus(ranked)
+        if not places:
+            return {"result": "no match", "candidates": len(boxes)}
+        close = len(places) > 1 and places[1]["support"] >= .8 * places[0]["support"]
+        return {"result": "uncertain" if close else "likely region", "candidates": len(boxes),
+                "top": places[:2 if close else 1]}
     if len(ranked) > 1 and int(100 * ranked[0]["score"] + .5) - int(100 * ranked[1]["score"] + .5) < 15:
         return {"result": "uncertain", "candidates": len(boxes), "top": ranked[:2]}
     return {"result": "match", "candidates": len(boxes), **ranked[0]}
 
 
-def extract(image):
+def extract(image, shape):
     # Estimate the background from the most common color family along the edges.
     edge = np.vstack((image[0], image[-1], image[:, 0], image[:, -1]))
     bins = (edge // 16) @ np.array([256, 16, 1])
@@ -39,7 +46,7 @@ def extract(image):
     contrast = cv.absdiff(image, tuple(map(float, background))).max(axis=2)
     _, mask = cv.threshold(contrast, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
     if not mask.any():
-        return []
+        return [], False
 
     # Bridge progressively wider gaps. Prefer a stable count before neighbors merge.
     trials = []
@@ -65,18 +72,52 @@ def extract(image):
     # Ignore shapes entirely inside another object, such as a suit on a card.
     start, end = boxes[:, :2], boxes[:, :2] + boxes[:, 2:]
     inside = (start[:, None] >= start).all(2) & (end[:, None] <= end).all(2)
-    return boxes[inside.sum(1) == 1].tolist()
+    return windows(boxes[inside.sum(1) == 1].tolist(), mask, shape)
 
 
-def pair(image, boxes):
+def windows(boxes, mask, shape):
+    """Add overlapping views only when an outline contains many internal edges."""
+    views = list(boxes)
+    ratio = np.clip((shape[0] / shape[1]) ** .5, .67, 1.5)
+    for x, y, w, h in boxes:
+        if w*h < mask.size / 16:
+            continue
+        patch = mask[y:y+h, x:x+w]
+        edges = sum(np.count_nonzero(np.diff(patch, axis=k)) for k in (0, 1))
+        detail = edges / (w+h)
+        # Use the target proportions with some context. Cover borders at every scale.
+        first = len(views)
+        if detail < 36:
+            continue  # Need enough detail for at least two scales.
+        for zoom in ((4, 6, 10) if detail >= 60 else (4, 6)):
+            a = min(w, round(min(w, h/ratio) / zoom))
+            b = min(h, round(a*ratio))
+            if min(a, b) < 12:
+                break
+            cols, rows = round(2*w/a)-1, round(2*h/b)-1
+            if len(views)+rows*cols > 1200:
+                break
+            views.extend([x+round(i*(w-a)/(cols-1)), y+round(j*(h-b)/(rows-1)), a,b]
+                         for j in range(rows) for i in range(cols))
+        # One scale alone cannot corroborate a location.
+        if len(views) > first and views[first][2:] == views[-1][2:]:
+            del views[first:]
+    return views, len(views) > len(boxes)
+
+
+def pair(image, boxes, dense):
+    interpolation = cv.INTER_CUBIC if dense else cv.INTER_NEAREST
     panel = np.zeros((280, 280, 3), np.uint8)
     for center, (x, y, w, h) in zip((70, 210), boxes):
         scale = 124 / max(w, h)
         a, b = max(1, round(w * scale)), max(1, round(h * scale))
-        tile = cv.resize(image[y:y+h, x:x+w], (a, b), interpolation=cv.INTER_NEAREST)
+        tile = cv.resize(image[y:y+h, x:x+w], (a, b), interpolation=interpolation)
         left, top = center - a // 2, 140 - b // 2
         panel[top:top+b, left:left+a] = tile
-    return panel
+    if dense:
+        jpeg = cv.imencode(".jpg", panel, [cv.IMWRITE_JPEG_QUALITY, 90])[1]
+        return dict(type="image", format="jpg", data_base64=base64.b64encode(jpeg).decode())
+    return asset(panel)
 
 
 def asset(image):
@@ -91,18 +132,21 @@ def asset(image):
     return dict(type="image", format="png", data_base64=base64.b64encode(png).decode())
 
 
-def ask_jev(reference, image, boxes):
+def ask_jev(reference, image, boxes, dense):
     assets = {"ref-8bc571ab": asset(reference)}
     questions = {"target": dict(type="noul", instructions=(
         "Is there one clear, isolated visual target in the reference, such as a logo, card, face, or "
         "object, possibly with text? Reject general scenes without a clear target. Ignore incidental "
         "icons in a scene, photograph of equipment, or interface."))}
+    prompt = ("Which side shows the same specific subject as the reference? Look for matching colors, "
+              "distinctive patterns and details. Reject lookalikes." if dense else
+              "Which item, if any, matches the reference design, allowing for blur? Require distinctive details.")
     for i in range(0, len(boxes), 2):
         name = f"img-e743-{i//2:05}"
-        assets[name] = asset(pair(image, boxes[i:i+2]))
+        assets[name] = pair(image, boxes[i:i+2], dense)
         questions[f"q{i//2}"] = dict(
             type="choice",
-            instructions=f"Which item, if any, matches the reference design, allowing for blur? Require distinctive details. {name}",
+            instructions=f"{prompt} {name}",
             criteria=dict(left="Left item", right="Right item", neither="Neither is a match"))
     key = os.getenv("TYPESAFE_API_KEY") or getpass.getpass("TypeSafe API key: ")
     response = requests.post("https://api.typesafe.ai/v1/systemone", timeout=(10, 90), allow_redirects=False,
@@ -111,6 +155,34 @@ def ask_jev(reference, image, boxes):
         json=dict(model="jev-1.14.0", state={"reference": "ref-8bc571ab"}, questions=questions, assets=assets))
     response.raise_for_status()
     return response.json()["answers"]
+
+
+def consensus(ranked):
+    """Find distinct locations supported by overlapping crops at different scales."""
+    boxes = np.array([r["box"] for r in ranked])
+    size = boxes[:, 2:]
+    center = boxes[:, :2] + size / 2
+    scores = np.array([r["score"] for r in ranked])
+    # Wider views often get higher scores. Compare each with its own zoom level.
+    votes = np.zeros(len(scores))
+    for dims in np.unique(size, axis=0):
+        group = (size == dims).all(1)
+        values = scores[group]
+        votes[group] = np.maximum(0, (values-values.mean()) / (values.std()+.01))
+    peaks = []
+    for i in np.flatnonzero(scores > .5):
+        near = (np.abs(center-center[i]) <= size/2).all(1)
+        support = float(votes[near].sum())
+        if support > 0 and (near & (scores > .5) & (size != size[i]).any(1)).any():
+            peaks.append((support, i))
+    keep = []
+    for support, i in sorted(peaks, reverse=True):
+        if all((np.abs(center[i]-center[j]) > (size[i]+size[j])/2).any() for j in keep):
+            keep.append(i)
+            ranked[i]["support"] = round(support, 2)
+        if len(keep) == 16:
+            break
+    return [ranked[i] for i in keep]
 
 
 if __name__ == "__main__":
