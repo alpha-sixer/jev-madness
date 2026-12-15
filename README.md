@@ -22,7 +22,11 @@ For live uploads, stop the server and run this instead. Paste a fresh TypeSafe k
 
 Upload a JPG or PNG of the puzzle (up to 5 MiB and 4 megapixels). Use **Upload reference** for a full photo, or keep the default TypeSafe mark. A custom reference always uses live scoring, including on the original board. Uploading even the sample file through **Upload puzzle** runs a billable search. No images are written to disk by the search route. TypeSafe receives the crops. Run offline checks with `.venv/bin/python -m unittest`.
 
-## How it works
+## Photo search
+
+Select **Photo** under **Search in** and upload a reference and a search image. Both images go to Jev in one request. Two questions ask if the subject appears and where. The page shows a box only when the presence score reaches 75% and the location confidence reaches 50%. These experimental cutoffs can miss small objects. Treat face results as visual suggestions only. Avoid sensitive photos and payment cards.
+
+## How puzzle search works
 
 1. **solver.py** finds bright components, connects gaps of two pixels and filters out fragments and nested boxes. It tries smaller gaps again on large candidates. These are puzzle-specific settings. Shrinking the board or changing colors can break extraction.
 2. It shuffles the boxes with a repeatable seed. Each picture holds two symbols, with a blank for the odd one out. The default reference comes from [TypeSafe’s profile image](https://pbs.twimg.com/profile_images/2100293691227447296/bVoZ2u00_200x200.jpg).
@@ -33,9 +37,9 @@ On the original draw, 1,459 entries produced 730 questions. The recorded run use
 
 ## When there is no winner
 
-The page uses the scores already returned by the single request. A candidate advances only if its score beats 50%, meaning it outweighs the other symbol and “neither” combined. Zero survivors means **No match found**. One is highlighted. With multiple survivors the page shows **Uncertain** and lets you inspect up to three candidates. The top three suffice to distinguish these cases. A score of exactly 50% does not qualify.
+The original board uses **one request** with 730 pair comparisons and one separate question about whether the reference has a clear primary symbol. If that question scores 50% or below, the server returns no candidates. This avoids treating small incidental icons in a photograph as the intended target. It does not prove that the board lacks a particular symbol.
 
-This rule is provisional. A low score can miss a real logo and a false positive can clear 50%. The three original successful draws had top scores of 91%, 86% and 62%. Run `node test_decision.js` to check the display rule without calling Jev.
+The page requires a top score above 50% and a lead of at least 15 displayed percentage points over the runner-up before highlighting a winner. A close race shows two possibilities with no automatic highlight. These thresholds are provisional. Pair scores are local to each question and can still be wrong. The original saved replay predates the reference check. Run `node test_decision.js` for offline display checks.
 
 ## Before publishing
 

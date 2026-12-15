@@ -63,6 +63,11 @@ def panel(*icons):
     return dict(type="image", format="png", data_base64=base64.b64encode(png).decode())
 
 
+def png_asset(image):
+    data = cv.imencode(".png", image)[1]
+    return dict(type="image", format="png", data_base64=base64.b64encode(data).decode())
+
+
 def reference_asset(reference):
     if reference:
         photo = cv.imdecode(np.frombuffer(reference, np.uint8), cv.IMREAD_COLOR)
@@ -75,7 +80,7 @@ def reference_asset(reference):
         h, w = photo.shape[:2]
         dy, dx = max(0,280-h), max(0,280-w)
         photo = cv.copyMakeBorder(photo, dy//2, dy-dy//2, dx//2, dx-dx//2, cv.BORDER_CONSTANT)
-        return dict(type="image", format="png", data_base64=base64.b64encode(cv.imencode(".png",photo)[1]).decode())
+        return png_asset(photo)
     return reference_asset(REFERENCE.read_bytes())
 
 
@@ -83,7 +88,11 @@ def build(image, boxes, reference=None):
     assets = {"ref-8bc571ab": reference_asset(reference)}
     order = list(range(len(boxes)))
     random.Random(20261214).shuffle(order)  # Reproduce the first live draw.
-    questions = {}
+    questions = {"target": dict(
+        type="noul",
+        instructions=("Is the main subject of the reference a single distinct logo, icon or "
+                      "graphic symbol, possibly accompanied by lettering? Ignore incidental "
+                      "icons in a scene, photograph of equipment, or interface."))}
     for i in range(0, len(order), 2):
         icons = [image[y:y+h, x:x+w] for x, y, w, h in
                  (boxes[j] for j in order[i:i+2])]
@@ -113,3 +122,29 @@ def rank(boxes, order, answers):
               for i in range(len(order))]
     return sorted([dict(id=j+1, box=boxes[j], score=score)
                    for j, score in zip(order, scores)], key=lambda r: -r["score"])
+
+
+def photo_request(image, reference):
+    """Locate one visually matching object. A box alone is never proof of presence."""
+    scene = png_asset(image)
+    ref = reference_asset(reference)
+    target = "the same distinctive subject shown in `reference` (object, face, card or design)"
+    return dict(
+        model="jev-1.14.0", assets={"photo-cd2049": scene, "ref-8bc571ab": ref},
+        state={"scene": "photo-cd2049", "reference": "ref-8bc571ab"},
+        questions={
+            "present": dict(type="noul", instructions=f"Does `scene` visibly contain {target}? "
+                            "Require matching distinctive details, not just the same category."),
+            "location": dict(type="box", instructions=f"Locate {target} in `scene`. Box only the matching subject."),
+        })
+
+
+def photo_result(answers):
+    score = answers["present"]["noul"]
+    location = answers["location"]
+    region = None
+    if score >= .75 and location["confidence"] >= .5:
+        left, top, right, bottom = [location["box"][k] for k in ("left", "top", "right", "bottom")]
+        if 0 <= left < right <= 1 and 0 <= top < bottom <= 1:
+            region = [left, top, right, bottom]
+    return dict(scene=True, score=score, region=region)
