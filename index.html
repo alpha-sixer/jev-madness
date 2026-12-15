@@ -55,6 +55,7 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
 <div class=pick><label><img id=preview hidden alt=""><span><b>Upload reference</b><small id=refname>What to find</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=ref accept="image/*" aria-label="Upload reference"></label><button hidden id=reset aria-label="Clear reference">×</button></div>
 <div class=pick><label><img id=thumb hidden alt=""><span><b>Upload search image</b><small id=filename>Where to look</small></span><svg width="20" height="20"><use href="#up"/></svg><input type=file id=file accept="image/*" aria-label="Upload search image"></label><button hidden id=clearSearch aria-label="Clear search image">×</button></div>
 </div>
+<p id=quota hidden style="font-size:14px;color:#b7b7c2" role=status></p>
 <button id=run disabled><span id=action>Find with Jev</span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 <div id=note role=status aria-live=polite></div>
 <div id=stage hidden><img id=board alt="Image being searched"><div id=ring hidden></div></div>
@@ -63,7 +64,17 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
 <details><summary>Search tips &amp; privacy</summary>Use one clear reference and a search image with separate objects on a plain background. Jev receives your full reference and crops of detected objects. This app keeps no uploads. Scores compare items within each pair and can be wrong.</details>
 <script>
 const $=id=>document.getElementById(id), board=$('board'), note=$('note'), ring=$('ring'), run=$('run')
-let file=null, busy=false, reference=null
+let file=null, busy=false, reference=null, closedDemo=false
+function availability(n){
+ if(!Number.isInteger(n))return
+ closedDemo=n<=0
+ $('quota').hidden=false
+ $('quota').textContent=closedDemo?'Demo closed · All 100 searches have been used.':n+' of 100 searches left · Shared demo · 5 per network per hour'
+ if(closedDemo){run.disabled=true;$('action').textContent='Demo closed'}
+}
+if(document.querySelector('meta[name="limited-demo"]')){
+ fetch('/availability',{cache:'no-store'}).then(r=>r.json()).then(data=>availability(data.remaining)).catch(()=>{})
+}
 function clearResult(){
  delete note.dataset.kind
  note.replaceChildren()
@@ -72,10 +83,10 @@ function clearResult(){
 }
 function lock(value){
  document.body.classList.toggle('searching',value)
- $('action').textContent=value?'Working…':'Find with Jev'
+ $('action').textContent=value?'Working…':closedDemo?'Demo closed':'Find with Jev'
  busy=value
  for(const id of ['file','clearSearch','ref','reset'])$(id).disabled=value
- run.disabled=value||!file||!reference
+ run.disabled=closedDemo||value||!file||!reference
 }
 async function load(f,ref=false){
  if(!f||busy)return
@@ -118,7 +129,7 @@ function setImage(ref,blob,name){
   if(file)board.src=preview.src
   else board.removeAttribute('src')
  }
- run.disabled=!file||!reference
+ run.disabled=closedDemo||!file||!reference
 }
 for(const [id,button] of [['ref','reset'],['file','clearSearch']]){
  $(id).onchange=e=>load(e.target.files[0],id==='ref').finally(()=>{e.target.value=''})
@@ -176,7 +187,7 @@ function show(r){
  if(picks.length===1)$('cards').firstChild.click()
 }
 run.onclick=async()=>{
- if(busy||!reference||!file)return
+ if(closedDemo||busy||!reference||!file)return
  clearResult();lock(true)
  $('action').textContent='Searching…'
  try{
@@ -184,7 +195,9 @@ run.onclick=async()=>{
   await board.decode()
   const body=new Blob([reference,file])
   const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Reference-Bytes':String(reference.size)},body})
+  if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Connection interrupted. Check the remaining searches before retrying.')
   const data=await response.json()
+  availability(data.remaining)
   if(!response.ok)throw Error(data.error)
   show(data)
  }catch(e){note.textContent=e.message}finally{lock(false)}

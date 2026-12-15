@@ -28,3 +28,16 @@ The original puzzle yielded 1,455 candidates and 729 questions in testing. IDs d
 Works best on separated objects against a consistent background. Touching objects or busy scenes can be grouped incorrectly. No identity verification. The server caps each image at 5 MiB, decoded images at 4 megapixels and candidates at 1,600. A request can still exceed Jev’s input limits. Use authentication, rate limits and a spending cap before exposing a key-backed server publicly.
 
 Offline checks: `.venv/bin/python -m unittest` and `node test_decision.js`.
+
+## Limited public demo on a Mac
+
+The optional Mac server uses Waitress on loopback behind a Cloudflare Tunnel. Use a dedicated TypeSafe key at the hidden prompt. Keep the database outside the repository. Initialize it once and use the same absolute path and tunnel hostname across restarts.
+
+```sh
+python mac/public.py "$HOME/jev-quota.sqlite" init
+python mac/public.py "$HOME/jev-quota.sqlite" your-hostname.example 5188
+```
+
+Only use that listener behind the configured tunnel. The service expects HTTPS browser requests from the configured origin and a Cloudflare client address. It limits dispatches to five per network address per rolling hour and 100 in total. A slot is reserved before contacting Jev. Failed upstream requests count. The total does not reset automatically. Missing or unavailable quota storage blocks searches. The counter stores timestamps and keyed hashes of network addresses, without uploaded images.
+
+The Mac worker uses the macOS sandbox interface to restrict the image process before reading uploads. The public service is for short demos. It does not provide human verification or guaranteed uptime. Stop the serving process to pause it. Run the extra tests on macOS with `python -m unittest mac.test_public`.
