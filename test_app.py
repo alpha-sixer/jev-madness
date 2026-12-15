@@ -23,7 +23,7 @@ class SearchTest(unittest.TestCase):
     def test_color_and_scale(self):
         image = cv2.imdecode(np.frombuffer(self.reference,np.uint8),1)
         for scene in [image, 255-image, image[:,:,::-1].copy(), cv2.resize(image,None,fx=.7,fy=.7)]:
-            self.assertEqual(len(extract(scene)),1)
+            self.assertEqual(len(extract(scene,scene.shape)[0]),1)
 
     def test_missing_uploads(self):
         for size in (0, len(self.reference)):
@@ -57,3 +57,27 @@ class SearchTest(unittest.TestCase):
         blank = cv2.imencode(".png",np.zeros((400,400,3),np.uint8))[1].tobytes()
         self.assertEqual(self.send(blank).get_json()["top"],[])
         post.assert_not_called()
+
+    def test_windows_follow_texture_and_reference_shape(self):
+        from solver import windows
+        # Same outline, with and without a dense interior.
+        for w,h in [(600,400),(400,600),(300,200)]:
+            whole = [[0,0,w,h]]
+            mask = np.zeros((h,w),np.uint8)
+            self.assertEqual(windows(whole,mask,(200,100)),(whole,False))
+            mask[:,::2] = 255
+            boxes,dense = windows(whole,mask,(200,100))
+            self.assertTrue(dense)
+            self.assertLessEqual(len(boxes),1200)
+            self.assertGreater(boxes[1][3],boxes[1][2])
+            self.assertTrue(all(x>=0 and y>=0 and x+a<=w and y+b<=h for x,y,a,b in boxes))
+            self.assertTrue(any(x+a==w and y+b==h for x,y,a,b in boxes[1:]))
+
+    def test_multiple_views_one_subject(self):
+        from solver import consensus
+        boxes=[[0,0,60,60],[16,16,30,30],[18,18,30,30],[200,20,60,60],[202,24,30,30]]
+        def vote(scores):
+            return consensus([dict(id=i,box=b,score=s) for i,(b,s) in enumerate(zip(boxes,scores))])
+        self.assertEqual(len(vote([.8,.9,.9,.1,.1])),1)
+        self.assertFalse(vote([.1,.9,.9,.1,.1]))
+        self.assertEqual(len(vote([.95,.8,.1,.7,.95])),2)

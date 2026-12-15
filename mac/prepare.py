@@ -27,13 +27,13 @@ try:
     raw = sys.stdin.buffer.read()
     size = int(sys.argv[1])
     ref, board = raw[:size],raw[size:]
-    decode(ref)
+    ref = decode(ref)
     image = decode(board)
-    boxes = solver.extract(image)
+    boxes, dense = solver.extract(image, ref.shape)
     if not boxes:
         print('[]')
     else:
-        order,payload = solver.build(image,boxes,ref)
-        print(json.dumps([boxes,order,payload],separators=(',',':')))
+        order,payload = solver.build(image,boxes,ref,dense)
+        print(json.dumps([boxes,order,payload,dense],separators=(',',':')))
 except (ValueError,cv.error):
     sys.exit(2)

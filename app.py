@@ -38,17 +38,22 @@ def search():
         if image is None or image.shape[0] * image.shape[1] > 4000000:
             raise ValueError("Use a valid image up to 4 megapixels.")
         tournament.progress('extracting')
-        boxes = extract(image)
+        if not reference.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
+            raise ValueError("Choose a JPG or PNG reference.")
+        ref = cv.imdecode(np.frombuffer(reference,np.uint8),cv.IMREAD_COLOR)
+        if ref is None:
+            raise ValueError("Invalid reference image.")
+        boxes, dense = extract(image, ref.shape)
         if not boxes:
             return dict(top=[], count=0, tokens=0, seconds=time.perf_counter()-start)
         key = os.getenv("TYPESAFE_API_KEY")
         if not key:
             return {"error": "Live search needs a TypeSafe key on the server."}, 503
         tournament.progress('pairing',count=len(boxes))
-        order, payload = build(image, boxes, reference)
+        order, payload = build(image, boxes, ref, dense)
         tournament.judging(boxes,order)
         result = ask(payload, key)
-        return tournament.result(boxes, order, result, time.perf_counter()-start)
+        return tournament.result(boxes, order, result, time.perf_counter()-start, dense)
     except ValueError as e:
         return {"error": str(e)}, 400
     except cv.error:

@@ -138,13 +138,13 @@ def search():
             return {'error':'Use smaller JPG or PNG files with clear, separated objects.'},400
         if not work:
             return dict(top=[],count=0,tokens=0,seconds=time.monotonic()-start)
-        boxes,order,payload=work
+        boxes,order,payload,dense=work
         denial=blocked(quota(db,visitor,reserve=True))
         if denial:return denial
         try:
             tournament.judging(boxes,order)
             result=ask(payload,app.config['KEY'])
-            output=tournament.result(boxes,order,result,time.monotonic()-start)
+            output=tournament.result(boxes,order,result,time.monotonic()-start,dense)
             return dict(**output,remaining=quota(db))
         except (requests.RequestException,KeyError,ValueError):
             return {'error':'Jev could not complete the search. This attempt counted toward the limit.'},502

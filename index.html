@@ -148,7 +148,7 @@ body:has(#gallery[open]){overflow:hidden}
 <div id=stage hidden><img id=board alt="Image being searched"><div id=ring hidden></div></div>
 <div id=cards></div>
 <footer><span>JPG or PNG · 5 MB per image</span><a href="https://github.com/alpha-sixer/jev-madness">GitHub ↗</a></footer>
-<details><summary>Search tips &amp; privacy</summary>Use one clear reference and a search image with separate objects on a plain background. Jev receives your full reference and crops of detected objects. This app keeps no uploads. Scores compare items within each pair and can be wrong.</details>
+<details><summary>Search tips &amp; privacy</summary>Use a clear reference. In crowded images, the search compares overlapping areas and may only find an approximate location. Jev receives your full reference and crops of detected objects. This app keeps no uploads. Scores compare items within each pair and can be wrong.</details>
 <script>
 const $=id=>document.getElementById(id), board=$('board'), note=$('note'), ring=$('ring'), run=$('run')
 let file=null, busy=false, reference=null, closedDemo=false
@@ -229,6 +229,11 @@ stage.ondragleave=()=>stage.classList.remove('over')
 stage.ondrop=e=>{e.preventDefault();stage.classList.remove('over');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])}
 function decide(top,target){
  if(target<=.5)return {picks:[],message:'No match · Try a reference with one clear subject.'}
+ if(top[0]?.support!==undefined){
+  if(top.length>1&&top[1].support>=.8*top[0].support)
+   return {picks:top.slice(0,2),message:'Uncertain · Two areas have similar support. Tap to compare.'}
+  return {picks:top.slice(0,1),message:'Likely region'}
+ }
  if(!top.length||top[0].score<=.5)return {picks:[],message:'No match found · No item scored above 50%.'}
  if(top.length>1 && Math.round(100*top[0].score)-Math.round(100*top[1].score)<15)
   return {picks:top.slice(0,2),message:'Uncertain · Two items scored too close together. Tap to compare.'}
@@ -239,16 +244,17 @@ function show(r){
  clearResult()
  const [kind,title,color,path]=[
   ['miss','No match found','#ff696f','M8 8l8 8M16 8l-8 8'],
-  ['hit','Match found','#5bf794','M7 12l3 3 7-7'],
+  ['hit',r.dense?'Likely region':'Match found','#5bf794','M7 12l3 3 7-7'],
   ['close','Close call','#ffca70','M12 7v6m0 4v.1']
  ][picks.length]
  document.body.style.setProperty('--accent',color)
  note.dataset.kind=kind
  note.innerHTML='<div class="result"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="'+path+'"/></svg>'+title+'</div>'
- if(kind!=='hit'){
+ if(r.dense||kind!=='hit'){
   const reason=document.createElement('div')
   reason.className='reason'
-  reason.textContent=r.count?message.split(' · ')[1]:'No distinct objects detected. Try a clearer background.'
+  reason.textContent=r.dense&&r.target>.5&&kind!=='close'?
+   (picks.length?'Overlapping views point here. The outline marks an approximate area.':'No location was confirmed at multiple zoom levels.'):r.count?message.split(' · ')[1]:'No distinct objects detected. Try a clearer background.'
   note.append(reason)
  }
  const info=document.createElement('div')
@@ -257,7 +263,7 @@ function show(r){
  note.append(info)
  for(const item of picks){
   const [x,y,w,h]=item.box, tile=crop(item.box),btn=document.createElement('button')
-  btn.append(tile,'#'+item.id+' · '+Math.round(item.score*100)+'%')
+  btn.append(tile,'#'+item.id+' · '+Math.round(item.score*100)+'%'+(r.dense?' crop score':''))
   btn.onclick=()=>{
    ring.hidden=false
    ring.style.left=(x+w/2)/board.naturalWidth*100+'%'
@@ -338,10 +344,10 @@ function bracket(r){
   const best=b&&b.score>a.score?b:a
   return {a,b,win:best.score>neither&&a.score!==b?.score?best:null,neither}
  })
- const sorted=entries.slice().sort((a,b)=>b.score-a.score)
- const list=[{name:'Opening draw',games:draw,focus:sorted[0].pair}]
- if(!r.top.length||sorted[0].score<=.5||entries.length<=2)return list
- const n=Math.min(16,2**Math.ceil(Math.log2(entries.length)))
+ const sorted=r.dense&&r.top.length?r.top:entries.slice().sort((a,b)=>b.score-a.score)
+ const list=[{name:'Opening draw',games:draw,focus:sorted[0].pair??(r.order.indexOf(sorted[0].id)>>1)}]
+ if(!r.top.length||sorted[0].score<=.5||sorted.length<=2)return list
+ const n=Math.min(16,2**Math.ceil(Math.log2(sorted.length)))
  let seeds=[0,1]
  for(let size=4;size<=n;size*=2)seeds=seeds.flatMap(i=>[i,size-1-i])
  let field=seeds.map(i=>sorted[i])
@@ -350,7 +356,7 @@ function bracket(r){
   for(let i=0;i<field.length;i+=2){
    const a=field[i],b=field[i+1]
    const close=field.length===2&&decide(r.top,r.target).picks.length===2
-   games.push({a,b,win:close?null:!b||a.score>=b.score?a:b,close})
+   games.push({a,b,win:close?null:!b||(a.support??a.score)>=(b.support??b.score)?a:b,close})
   }
   list.push({name:({16:'Sweet 16',8:'Elite Eight',4:'Final Four',2:'Final'})[field.length],games,focus:0})
   field=games.map(g=>g.win)
@@ -363,7 +369,7 @@ function team(item,fallback,classes){
  if(!item){el.classList.add('empty');el.textContent=fallback;return el}
  const txt=document.createElement('span'),id=document.createElement('small')
  id.textContent='#'+item.id
- txt.append(id,pct(item.score));el.append(crop(item.box),txt)
+ txt.append(id,item.support===undefined?pct(item.score):item.support.toFixed(1)+' pts');el.append(crop(item.box),txt)
  return el
 }
 function matchup({a,b,win,neither,close}){
@@ -386,6 +392,10 @@ function render(){
  $('round').textContent=winner?'Championship game':name
  $('sub').textContent=opening?last.count.toLocaleString()+' candidates · '+games.length.toLocaleString()+' pairs':'Highest scores advance · No new Jev calls'
  $('explain').textContent=opening?'Each pair was judged against the reference. Both can lose.':'Top '+Math.min(16,last.count)+' by score. These matchups illustrate the ranking.'
+ if(last.dense&&!opening){
+  $('sub').textContent='Distinct areas ranked by overlapping views'
+  $('explain').textContent='Points measure agreement across zoom levels. The original pairs show Jev’s raw scores.'
+ }
  meter(roundIndex,rounds.length)
  $('tree').replaceChildren(...games.slice(start,start+2).map(matchup))
  $('jump').hidden=games.length<=10

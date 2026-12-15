@@ -8,6 +8,12 @@ One reference image, one search image, one Jev request. Built for [Zach’s visu
 
 The code separates the objects and pairs them up. Jev compares each pair with the same reference and picks left, right, or neither. Since no matchup depends on another game’s winner, all the pairs go into one request. The app ranks the objects by Jev’s scores and highlights a winner only when there’s a clear lead.
 
+## Crowded scenes
+
+If a large outline contains many internal edges, the solver adds overlapping windows sized from the image and reference proportions. The same request scores every pair. When multiple zoom levels support a location, the solver combines the evidence and merges nearby duplicates. It compares each crop with other crops of the same size to limit the advantage of wider views.
+
+A **likely region** is an area worth checking, not an exact detection. Two areas with similar support produce a close call. Support points are relative evidence, not probabilities. Low resolution, lookalikes and a missing target can still mislead the model. The zoom levels, candidate budget and thresholds are heuristics.
+
 ## Try it locally
 
 Use Python 3.12 on macOS or Linux. Enter your TypeSafe key at the hidden prompt. Keep it out of source control.
@@ -52,6 +58,6 @@ The Mac worker uses the macOS sandbox interface to restrict the image process be
 
 The web branch displays upload, preparation and scoring status while a search runs. Progress is scoped to a random per-search ID and discarded when that request finishes. Quick searches may finish before a status refresh. The public Mac server combines extraction and pairing into one preparation stage.
 
-The opening draw shows the actual pairs, scores and neither outcomes. The bracket seeds up to 16 candidates by individual score, including runners-up. Its later games illustrate that ranking and never call Jev. The original match, close-call and no-match rules determine the result. The result appears immediately above the bracket. It opens on the final when available. Use Previous and Next to browse rounds manually.
+The opening draw shows the actual pairs, scores and neither outcomes. The bracket seeds up to 16 candidates by individual score, including runners-up. In crowded scenes it seeds distinct areas by support instead. Its later games illustrate that ranking and never call Jev. The original match, close-call and no-match rules determine the result. The result appears immediately above the bracket. It opens on the final when available. Use Previous and Next to browse rounds manually.
 
 **All pairs** opens the entire original draw, including rejected pairs and the blank slot in odd draws. Scroll or enter a pair number or candidate ID. The list draws only the visible rows plus a small buffer. Browsing is local and never uses another search.

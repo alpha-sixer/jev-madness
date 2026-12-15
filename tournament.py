@@ -36,13 +36,15 @@ def judging(boxes, order):
     progress('judging', count=len(boxes), preview=[[i+1, boxes[i]] for i in order[:4]])
 
 
-def result(boxes, order, response, seconds):
-    from solver import rank
+def result(boxes, order, response, seconds, dense=False):
+    from solver import rank, consensus
     answers = response['answers']
     target = answers['target']['noul']
     ranked = rank(boxes, order, answers)
+    if dense:
+        ranked = consensus(ranked)
     games = [answers[f'q{i}']['probabilities'] for i in range((len(order)+1)//2)]
-    return dict(top=ranked[:3] if target>.5 else [], target=target, count=len(boxes),
+    return dict(top=ranked[:16 if dense else 3] if target>.5 else [], dense=dense, target=target, count=len(boxes),
                 seconds=seconds, tokens=response['usage']['input_tokens'], boxes=boxes,
                 order=order, neither=[p.get('neither', 0) for p in games],
                 scores=[p[side] for p in games for side in ('left','right') if side in p][:len(order)])

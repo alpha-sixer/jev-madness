@@ -35,3 +35,10 @@ for(const count of [1,2,3,5,8,10,15,16,17,1455,1600]){
   assert.equal(bracket({...draw,top:[],target:.1}).length,1)
 }
 console.log('Bracket checks passed')
+const areas=[{id:1,score:.6,support:25},{id:2,score:.9,support:15}]
+assert.equal(decide(areas,.9).picks[0].id,1)
+assert.equal(decide(areas,.9).picks.length,1)
+assert.equal(decide(areas,.1).picks.length,0)
+areas[1].support=22
+assert.equal(decide(areas,.9).picks.length,2)
+console.log('Overlapping region decisions passed')

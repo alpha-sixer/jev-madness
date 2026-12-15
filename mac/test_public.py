@@ -72,7 +72,7 @@ class QuotaTests(unittest.TestCase):
             return server.app.test_client().get('/progress',headers=self.headers).json
         def detect(*args):
             self.assertEqual(stage()['stage'],'extracting')
-            return boxes,[2,0,1],{}
+            return boxes,[2,0,1],{},False
         def score(*args):
             self.assertEqual(stage()['stage'],'judging')
             self.assertEqual(stage()['preview'][0],[3,boxes[2]])
