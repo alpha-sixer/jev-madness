@@ -26,7 +26,7 @@ label:focus-within,button:focus-visible{outline:2px solid var(--pink);outline-of
 #run{width:100%;background:var(--pink);justify-content:center;color:#1e0811;font-weight:750;font-size:17px;min-height:54px;margin:14px 0 18px}
 #stage{border-radius:16px;overflow:hidden;position:relative;background:black;outline:1px solid var(--line)}
 #stage.over{outline:2px dashed var(--pink)}#board{display:block;width:100%}
-#ring{position:absolute;transform:translate(-50%,-50%);border:3px solid var(--accent,var(--green));min-width:22px;min-height:22px;box-shadow:0 0 0 2px #101014,0 0 22px var(--accent),0 0 0 3000px #000a;animation:focus .5s ease-out}
+#ring{position:absolute;transform:translate(-50%,-50%);border:3px solid var(--accent,var(--green));border-radius:50%;min-width:26px;min-height:26px;box-shadow:0 0 0 2px #101014,0 0 22px var(--accent),0 0 0 3000px #000a;animation:focus .5s ease-out}
 .searching #stage:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#ff569767 49%,white 50%,transparent 51%);animation:scan 1.5s ease-in-out infinite alternate}
 #note:not(:empty){margin:0 0 16px;overflow-wrap:anywhere}
 #note[data-kind]{background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 10%,#111115),#15151a);border:1px solid color-mix(in srgb,var(--accent) 35%,#111115);padding:16px;border-radius:16px;animation:reveal .32s ease-out}
@@ -47,7 +47,7 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
  #run{margin:10px 0 14px;min-height:50px}.info{font-size:12px}
 }
 #arena{--line2:#42414e;--hot:var(--pink);border:1px solid #3a3746;border-radius:20px;margin:0 auto 16px;padding:16px;background:radial-gradient(ellipse at 100% 0%,#ff569710,transparent 62%),#17171e;scroll-margin:12px;font-variant-numeric:tabular-nums}
-#arena .row,#playback{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#arena .row,#roundNav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #badge,#clock,.cap{font:700 11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 #badge{color:var(--hot)}#badge:before{content:'';display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;margin-right:7px}
 .wait #badge:before{animation:pulse .8s infinite alternate}
@@ -69,19 +69,19 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
 .team:nth-child(2){grid-column:1;grid-row:2}
 .wire{position:absolute;left:46.15%;width:10.25%;height:62px;top:calc(50% - 31px);color:var(--line2);overflow:visible}
 .wire .lit{stroke:var(--hot);stroke-dasharray:120;animation:draw .45s ease-out}
-#playback{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
-#playback button,#replay{font-size:14px;padding:0 13px;min-width:44px}
-#skip{background:none;color:var(--pink)}
+#roundNav{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#roundNav button{font-size:14px;padding:0 13px;min-width:44px}
+
 #browse{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#c6c4d1}
 #jump{display:block;width:100%;height:30px;margin:0;accent-color:var(--pink)}
 #browse button{background:none;min-width:44px;font-size:20px}
-#replay{margin:12px auto;display:block}
+#stage,#cards:not(:empty){margin-bottom:14px}
 #live-pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px auto;max-width:440px}
 #live-pairs canvas{width:100%;height:auto;animation:reveal .3s}
 @keyframes pulse{to{opacity:.25}}
 @keyframes draw{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
 @media(max-width:480px){
- #arena{padding:12px}#playback{gap:4px}#playback button{padding:0 9px}
+ #arena{padding:12px}#roundNav{gap:4px}#roundNav button{padding:0 9px}
  .team{font-size:13px;gap:5px}.team canvas{width:36px;height:36px}
  .team.out{flex-wrap:wrap}#run{margin-bottom:12px}
 }
@@ -131,9 +131,9 @@ body:has(#gallery[open]){overflow:hidden}
  <div id=explain></div>
  <div id=browse hidden><button id=backPair aria-label="Previous matchups">‹</button><span id=pairNum></span><button id=nextPair aria-label="Next matchups">›</button></div>
  <input id=jump type=range aria-label="Jump through matchups" min=0 hidden>
- <div id=playback hidden><button id=prev aria-label="Previous round">←</button><button id=pause>Pause</button><button id=next aria-label="Next round">→</button><button id=skip>Skip →</button></div>
+ <div id=roundNav hidden><button id=prev aria-label="Previous round">← Previous</button><button id=next aria-label="Next round">Next →</button></div>
 </section>
-<div id=watch hidden><button id=all>All pairs</button><button id=replay hidden>↻ Replay bracket</button></div><dialog id=gallery aria-labelledby=allTitle>
+<div id=watch hidden><button id=all>All pairs</button></div><dialog id=gallery aria-labelledby=allTitle>
  <div class=galleryHead><strong id=allTitle>All pairs</strong><button id=closeAll aria-label="Close all pairs">×</button></div>
  <form id=findPair>
   <select id=by aria-label="Look up by"><option value="pair">Pair #</option><option value="id">Candidate #</option></select>
@@ -173,7 +173,7 @@ function lock(value){
  $('action').textContent=value?'Working…':closedDemo?'Demo closed':'Find with Jev'
  busy=value
  for(const id of ['file','clearSearch','ref','reset'])$(id).disabled=value
- run.disabled=closedDemo||value||!file||!reference||(!arena.hidden&&!finished)
+ run.disabled=closedDemo||value||!file||!reference
 }
 async function load(f,ref=false){
  if(!f||busy)return
@@ -262,9 +262,9 @@ function show(r){
    ring.hidden=false
    ring.style.left=(x+w/2)/board.naturalWidth*100+'%'
    ring.style.top=(y+h/2)/board.naturalHeight*100+'%'
-   ring.style.width=Math.min(100,Math.max(5,100*w/board.naturalWidth))+'%'
-   ring.style.height=Math.min(100,Math.max(5,100*h/board.naturalHeight))+'%'
-   ring.style.borderRadius='8px'
+   const diameter=Math.hypot(w,h)*1.08
+   ring.style.width=Math.min(100,100*diameter/board.naturalWidth)+'%'
+   ring.style.height=Math.min(100,100*diameter/board.naturalHeight)+'%'
    for(const b of $('cards').children)b.setAttribute('aria-pressed',b===btn)
   }
   $('cards').append(btn)
@@ -272,8 +272,8 @@ function show(r){
  if(picks.length===1)$('cards').firstChild.click()
 }
 // A short-lived progress ID belongs only to this request. No images are polled.
-const arena=$('arena'), reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let timer,roundIndex=0,page=0,paused=false,finished=false,last=null,rounds=[]
+const arena=$('arena')
+let roundIndex=0,page=0,last=null,rounds=[]
 const pct=v=>Math.round(v*100)+'%'
 function crop(box){
  const [x,y,w,h]=box,c=document.createElement('canvas'),s=88/Math.max(w,h)
@@ -289,21 +289,17 @@ function meter(n,total){
  }))
 }
 function hideDraw(){
- clearTimeout(timer)
- arena.hidden=$('watch').hidden=$('replay').hidden=true
+ arena.hidden=$('watch').hidden=true
  last=null;rounds=[]
-}
-function focusDraw(){
- if(arena.getBoundingClientRect().bottom>innerHeight-72||arena.getBoundingClientRect().top<0)
-  arena.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
 }
 function track(ticket){
  const start=performance.now()
  let active=true,phase=-1,timeout
+ note.after(arena)
  arena.hidden=false;arena.className='wait'
  arena.style.setProperty('--hot','var(--pink)')
  $('tree').replaceChildren()
- $('live-pairs').hidden=$('playback').hidden=$('browse').hidden=$('jump').hidden=true
+ $('live-pairs').hidden=$('roundNav').hidden=$('browse').hidden=$('jump').hidden=true
  $('badge').textContent='Live search'
  $('explain').textContent='One request to Jev. Scores arrive together.'
  const tick=()=>$('clock').textContent=((performance.now()-start)/1000).toFixed(1)+'s'
@@ -380,15 +376,10 @@ function matchup({a,b,win,neither,close}){
   (win?'<path class="lit" d="M0 '+(win===a?'1':'61')+'H20V31H40"/>':'')+'</svg>')
  return row
 }
-function schedule(){
- clearTimeout(timer)
- $('pause').textContent=paused?'Play':'Pause'
- if(!paused)timer=setTimeout(()=>advance(1),roundIndex===0?1650:1350)
-}
 function render(){
  const {name,games}=rounds[roundIndex],start=page*2
  const opening=roundIndex===0
- $('badge').textContent=opening?'Jev · Actual pairs':'Replay · By score'
+ $('badge').textContent=opening?'Jev · Actual pairs':'Bracket · By score'
  $('clock').textContent=(roundIndex+1)+' / '+rounds.length
  const winner=name==='Final'&&!games[0].close
  arena.style.setProperty('--hot',winner?'var(--green)':'var(--pink)')
@@ -405,56 +396,19 @@ function render(){
  $('backPair').disabled=page===0
  $('nextPair').disabled=start+2>=games.length
  $('prev').disabled=roundIndex===0
- const final=roundIndex===rounds.length-1
- $('pause').hidden=$('skip').hidden=finished
- $('playback').hidden=finished&&rounds.length===1
- $('next').disabled=finished&&final
- $('next').setAttribute('aria-label',final&&!finished?'Show result':'Next round')
- $('next').textContent=final&&!finished?'Result':'→'
- if(finished){
-  $('prev').textContent='← Previous'
-  $('next').textContent='Next →'
- }else $('prev').textContent='←'
- schedule()
+ $('roundNav').hidden=rounds.length===1
+ $('next').disabled=roundIndex===rounds.length-1
 }
-function finish(){
- clearTimeout(timer)
- finished=paused=true
- arena.hidden=false
- $('live-pairs').hidden=true
- roundIndex=rounds.length-1
- page=Math.floor(rounds[roundIndex].focus/2)
- render()
- run.disabled=closedDemo||busy||!file||!reference
- show(last)
- $('replay').hidden=false
- if(note.getBoundingClientRect().top<0)note.scrollIntoView({block:'start'})
-}
-function advance(by){
- roundIndex+=by
- if(roundIndex>=rounds.length)return finish()
- page=Math.floor(rounds[roundIndex].focus/2)
+function goToRound(index){
+ roundIndex=index
+ page=Math.floor(rounds[index].focus/2)
  render()
 }
-function play(){
- finished=false
- run.disabled=true
- clearResult()
- arena.hidden=false
- $('live-pairs').hidden=$('replay').hidden=true
- $('playback').hidden=false
- arena.style.setProperty('--hot','var(--pink)')
- paused=reduced.matches;roundIndex=-1
- advance(1);focusDraw()
-}
-$('jump').oninput=()=>{paused=true;page=Number($('jump').value);render()}
-$('skip').onclick=finish
-$('pause').onclick=()=>{paused=!paused;schedule()}
-$('replay').onclick=play
-$('prev').onclick=()=>{paused=true;advance(-1)}
-$('next').onclick=()=>{paused=true;advance(1)}
-$('backPair').onclick=()=>{paused=true;page--;render()}
-$('nextPair').onclick=()=>{paused=true;page++;render()}
+$('jump').oninput=()=>{page=Number($('jump').value);render()}
+$('prev').onclick=()=>goToRound(roundIndex-1)
+$('next').onclick=()=>goToRound(roundIndex+1)
+$('backPair').onclick=()=>{page--;render()}
+$('nextPair').onclick=()=>{page++;render()}
 // Keep the full draw scrollable, but only paint rows near the phone viewport.
 const gallery=$('gallery'), list=$('list'), spacer=$('spacer'), rowHeight=84
 let marked=-1,firstPainted=-1
@@ -491,7 +445,6 @@ function jumpTo(i){
 }
 $('all').onclick=()=>{
  if(!last)return
- if(!arena.hidden){paused=true;schedule()}
  const games=rounds[0].games
  spacer.style.height=games.length*rowHeight+'px'
  $('allTitle').textContent='All '+games.length.toLocaleString()+' pairs'
@@ -531,12 +484,18 @@ run.onclick=async()=>{
   availability(data.remaining)
   if(!response.ok)throw Error(data.error)
   stop()
-  if(!data.count||!data.order){arena.hidden=true;show(data);return}
-  last=data;rounds=bracket(data)
-  $('watch').hidden=false
-  $('all').textContent='All pairs ('+rounds[0].games.length+')'
-  if(reduced.matches)finish()
-  else play()
+  arena.hidden=true
+  show(data)
+  if(data.count&&data.order){
+   last=data;rounds=bracket(data)
+   $('cards').after(arena,$('watch'))
+   $('live-pairs').hidden=true
+   arena.hidden=$('watch').hidden=false
+   $('all').textContent='All pairs ('+rounds[0].games.length+')'
+   goToRound(rounds.length-1)
+  }
+  if(note.getBoundingClientRect().top<0||stage.getBoundingClientRect().bottom>innerHeight)
+   note.scrollIntoView({block:'start',behavior:'instant'})
  }catch(e){hideDraw();note.textContent=e.message}finally{stop?.();lock(false)}
 }
 </script></html>
