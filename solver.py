@@ -1,4 +1,4 @@
-"""One TypeSafe logo search. No saved coordinates, score tables or second round."""
+"""One visual search. No saved coordinates, score tables or second round."""
 import base64
 import random
 from pathlib import Path
@@ -12,59 +12,60 @@ URL = "https://api.typesafe.ai/v1/systemone"
 
 
 def extract(image):
-    pink = (image[:, :, 2] > 100).astype("uint8")
+    # Estimate the backdrop from the most common color family along the edges.
+    edge = np.vstack((image[0], image[-1], image[:,0], image[:,-1]))
+    bins = (edge // 16) @ np.array([256,16,1])
+    bg = np.median(edge[bins == np.bincount(bins).argmax()], axis=0)
+    delta = cv.absdiff(image, tuple(map(float, bg)))
+    distance = np.maximum.reduce(cv.split(delta))
+    _, mask = cv.threshold(distance, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
+    if not mask.any():
+        return []
 
-    def groups(size):
-        # Temporarily grow each piece right and down to bridge tiny gaps.
-        mask = cv.dilate(pink, np.ones((size, size), np.uint8), anchor=(size-1, size-1))
-        count, _, stats, _ = cv.connectedComponentsWithStats(mask)
-        if count > 12000:
-            raise ValueError("Too many fragments. Use the original black-background puzzle.")
-        return stats[1:, :4] - [0, 0, size-1, size-1]
-
-    boxes = groups(3)
-    boxes = boxes[boxes[:, 2:].max(axis=1) >= 10]
-    if not 1 <= len(boxes) <= 1600:
-        raise ValueError("Use a board with 1–1,600 separated pink symbols on black.")
-    start = boxes[:, :2]
-    end = start + boxes[:, 2:]
-    inside = (start[:, None] >= start).all(2) & (end[:, None] <= end).all(2)
-    tight = {}
-    result = []
-    for x, y, w, h in boxes[inside.sum(1) == 1]:
-        if max(w, h) >= 39:
-            for k in (2, 1):
-                if k not in tight:
-                    tight[k] = groups(k)
-                a, b, u, v = tight[k].T
-                pieces = tight[k][(a >= x) & (b >= y) & (a+u <= x+w) &
-                                  (b+v <= y+h) & (u >= 12) & (v >= 12)]
-                if len(pieces) == 2:
-                    result.extend(pieces)
-                    break
-            else:
-                result.append((x, y, w, h))
-        else:
-            result.append((x, y, w, h))
-    if not result or len(result) > 1600:
-        raise ValueError("This board does not fit the one-call search.")
-    return np.asarray(result).tolist()
+    # Sweep gap widths until adjacent objects begin merging. Prefer a stable count.
+    trials = []
+    for gap in range(1 + min(24, round(min(mask.shape)**.5))):
+        grown = cv.dilate(mask, np.ones((gap+1, gap+1), np.uint8), anchor=(gap,gap))
+        n, _, stats, _ = cv.connectedComponentsWithStats(grown)
+        if n > 30000:
+            continue
+        boxes = stats[1:,:4] - [0,0,gap,gap]
+        span = boxes[:,2:].max(axis=1)
+        size = np.percentile(span, 75)
+        keep = boxes[span >= size * .35]
+        trials.append(keep)
+        if len(keep) <= 1 or gap >= size / 4 or (len(trials)>2 and len(keep)<len(trials[-2])*.75):
+            break
+    if not trials:
+        raise ValueError("Too many fragments. Try a cleaner background.")
+    counts = np.array([len(t) for t in trials])
+    if len(trials)>2:
+        drift = abs(counts[2:]-counts[:-2])/np.maximum(counts[1:-1],1)
+        boxes = trials[1+drift.argmin()]
+    else:
+        boxes = trials[0]
+    if len(boxes)>1600:
+        raise ValueError("Too many objects for one request. Try a smaller section.")
+    # A design inside a card or an outline belongs to that object.
+    start = boxes[:,:2]
+    end = start + boxes[:,2:]
+    inside = (start[:,None]>=start).all(2) & (end[:,None]<=end).all(2)
+    return boxes[inside.sum(1)==1].tolist()
 
 
 def panel(*icons):
     canvas = np.zeros((280, 280, 3), np.uint8)
-    for center, icon in zip([140] if len(icons) == 1 else [70, 210], icons):
+    for center, icon in zip([70, 210], icons):
         scale = 124 / max(icon.shape[:2])
-        tile = cv.resize(icon, None, fx=scale, fy=scale, interpolation=cv.INTER_NEAREST)
+        tile = cv.resize(icon, tuple(max(1, round(v*scale)) for v in icon.shape[1::-1]), interpolation=cv.INTER_NEAREST)
         h, w = tile.shape[:2]
         x, y = center - w//2, 140 - h//2
         canvas[y:y+h, x:x+w] = tile
-    png = cv.imencode(".png", canvas, [cv.IMWRITE_PNG_COMPRESSION, 6])[1]
-    return dict(type="image", format="png", data_base64=base64.b64encode(png).decode())
+    return png_asset(canvas)
 
 
 def png_asset(image):
-    data = cv.imencode(".png", image)[1]
+    data = cv.imencode(".png", image, [cv.IMWRITE_PNG_COMPRESSION, 6])[1]
     return dict(type="image", format="png", data_base64=base64.b64encode(data).decode())
 
 
@@ -87,11 +88,11 @@ def reference_asset(reference):
 def build(image, boxes, reference=None):
     assets = {"ref-8bc571ab": reference_asset(reference)}
     order = list(range(len(boxes)))
-    random.Random(20261214).shuffle(order)  # Reproduce the first live draw.
+    random.Random(20261214).shuffle(order)  # Repeatable pairings for comparisons.
     questions = {"target": dict(
         type="noul",
-        instructions=("Is the main subject of the reference a single distinct logo, icon or "
-                      "graphic symbol, possibly accompanied by lettering? Ignore incidental "
+        instructions=("Is there one clear, isolated visual target in the reference, such as a logo, card, face, or "
+                      "object, possibly with text? Reject general scenes without a clear target. Ignore incidental "
                       "icons in a scene, photograph of equipment, or interface."))}
     for i in range(0, len(order), 2):
         icons = [image[y:y+h, x:x+w] for x, y, w, h in
@@ -102,8 +103,8 @@ def build(image, boxes, reference=None):
         assets[name] = panel(*icons)
         questions[f"q{i//2}"] = dict(
             type="choice",
-            instructions=f"Which symbol, if any, is the same design as the reference, allowing for blur? {name}",
-            criteria=dict(left="Left symbol", right="Right symbol", neither="Neither is a match"))
+            instructions=f"Which item, if any, matches the reference design, allowing for blur? Require distinctive details. {name}",
+            criteria=dict(left="Left item", right="Right item", neither="Neither is a match"))
     return order, dict(model="jev-1.14.0", state={"reference": "ref-8bc571ab"},
                        questions=questions, assets=assets)
 
@@ -122,29 +123,3 @@ def rank(boxes, order, answers):
               for i in range(len(order))]
     return sorted([dict(id=j+1, box=boxes[j], score=score)
                    for j, score in zip(order, scores)], key=lambda r: -r["score"])
-
-
-def photo_request(image, reference):
-    """Locate one visually matching object. A box alone is never proof of presence."""
-    scene = png_asset(image)
-    ref = reference_asset(reference)
-    target = "the same distinctive subject shown in `reference` (object, face, card or design)"
-    return dict(
-        model="jev-1.14.0", assets={"photo-cd2049": scene, "ref-8bc571ab": ref},
-        state={"scene": "photo-cd2049", "reference": "ref-8bc571ab"},
-        questions={
-            "present": dict(type="noul", instructions=f"Does `scene` visibly contain {target}? "
-                            "Require matching distinctive details, not just the same category."),
-            "location": dict(type="box", instructions=f"Locate {target} in `scene`. Box only the matching subject."),
-        })
-
-
-def photo_result(answers):
-    score = answers["present"]["noul"]
-    location = answers["location"]
-    region = None
-    if score >= .75 and location["confidence"] >= .5:
-        left, top, right, bottom = [location["box"][k] for k in ("left", "top", "right", "bottom")]
-        if 0 <= left < right <= 1 and 0 <= top < bottom <= 1:
-            region = [left, top, right, bottom]
-    return dict(scene=True, score=score, region=region)

@@ -28,34 +28,27 @@ button:hover{filter:brightness(1.18)}button:disabled{opacity:.45;cursor:default}
 </style>
 <header><span><em>◆</em> &nbsp;Jev Madness</span><small>01 / VISUAL SEARCH</small></header>
 <h1>Find the <em>match.</em></h1>
-<p>Choose a reference, then search an ordinary photo or the original logo puzzle.</p>
+<p>Upload what to find, then upload where to look. Works best with distinct objects on a simple background.</p>
 <div id=refrow><img id=preview src="/reference" alt="Reference image"><div><small>LOOK FOR</small><br><b id=refname>TypeSafe</b></div>
 <label id=choose>Upload reference<input type=file id=ref accept="image/*" aria-label="Upload reference"></label><small id=status role=status></small><button hidden id=reset>Reset to TypeSafe</button></div>
-<p style="font-size:14px;margin:8px 0 16px">Jev sees your entire reference photo, including lettering and background. For photo search, choose one clear subject. A face match is a visual suggestion, not proof of identity.</p>
-<div class=row><small>SEARCH IN</small><select id=mode style="font:inherit;font-size:16px;padding:10px;border-radius:8px"><option value="puzzle">Pink logo puzzle</option><option value="photo">Photo · objects, cards, faces</option></select></div>
-<div class=row id=actions><input type=file accept="image/png,image/jpeg" id=file hidden><button id=upload>Upload puzzle</button><button id=sample>Original puzzle</button><button id=run>Replay saved run →</button></div>
+<p style="font-size:14px;margin:8px 0 16px">Jev sees your entire reference photo, including lettering and background. Choose one clear subject. A face match is a visual suggestion, not proof of identity.</p>
+<div class=row><small>SEARCH IN</small></div>
+<div class=row id=actions><input type=file accept="image/*" id=file hidden><button id=upload>Upload search image</button><button id=sample>Original puzzle</button><button id=run>Find with Jev →</button></div>
 <div id=note role=status></div>
 <div id=stage><img id=board alt="Puzzle board" src="/sample"><div id=ring hidden></div></div>
 <div id=cards></div>
 <footer><span>JPG / PNG · UP TO 5 MB · 4 MEGAPIXELS</span><a href="https://x.com/prodnotgod/status/2132626327610278035">ORIGINAL CHALLENGE ↗</a></footer>
-<p>Live searches send the selected reference image and either the full search photo or cropped puzzle symbols to TypeSafe for scoring. This app keeps no uploads. A score compares one pair with the reference. Even the highest score can be wrong.</p>
+<p>Live searches send the selected reference image and crops of the detected objects to TypeSafe for scoring. This app keeps no uploads. A score compares one pair with the reference. Even the highest score can be wrong.</p>
 <script>
 const $=id=>document.getElementById(id), board=$('board'), note=$('note'), ring=$('ring'), run=$('run')
 let file=null, busy=false, reference=null
-const photoMode=()=>$('mode').value==='photo'
-$('mode').onchange=()=>{
- $('upload').textContent=photoMode()?'Upload search photo':'Upload puzzle'
- $('file').accept=photoMode()?'image/*':'image/png,image/jpeg'
- $('sample').hidden=photoMode()
- select(null)
-}
 function lock(value){
  busy=value
- for(const id of ['mode','upload','sample','ref','reset','run'])$(id).disabled=value
+ for(const id of ['upload','sample','ref','reset','run'])$(id).disabled=value
 }
 async function load(f,ref=false){
  if(!f||busy)return
- if(!ref&&!photoMode())return select(f)
+
  lock(true)
  const img=new Image()
  img.src=URL.createObjectURL(f)
@@ -63,11 +56,12 @@ async function load(f,ref=false){
  try{
   await img.decode()
   const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas')
-  const scale=Math.min((ref?1200:1568)/Math.max(w,h),ref?1:Math.max(1,280/Math.min(w,h)))
+  const scale=Math.min(1,(ref?1200:2400)/Math.max(w,h),Math.sqrt(3900000/(w*h)))
   c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale))
-  if(!ref&&Math.min(c.width,c.height)<280)throw Error()
+
   c.getContext('2d').drawImage(img,0,0,c.width,c.height)
-  const blob=await new Promise(done=>c.toBlob(done,ref?'image/png':'image/jpeg',.94))
+  let blob=await new Promise(done=>c.toBlob(done,'image/png'))
+  if(blob?.size>5242880)blob=await new Promise(done=>c.toBlob(done,'image/jpeg',.94))
   if(!blob||blob.size>5242880)throw Error()
   lock(false)
   if(ref)changeRef(blob,f.name)
@@ -93,15 +87,9 @@ function select(f){
  if(file)URL.revokeObjectURL(board.src)
  file=f;ring.hidden=true;$('cards').replaceChildren()
  run.disabled=!!f&&(f.size>5242880||!['image/png','image/jpeg'].includes(f.type))
- stage.hidden=photoMode()&&!f
- if(stage.hidden){
-  run.disabled=true;run.textContent='Find with Jev →'
-  note.textContent='Upload the photo to search. Jev receives both images.'
-  return
- }
  board.src=f&&!run.disabled?URL.createObjectURL(f):'/sample'
- run.textContent=(f||reference)?'Find with Jev →':'Replay saved run →'
- note.textContent=run.disabled?'Choose a JPG or PNG under 5 MB.':reference?'Custom reference · One live request':f?'Ready for one live request · '+f.name:'Sample puzzle · Saved Jev answers · No API charge'
+
+ note.textContent=run.disabled?'Choose a JPG or PNG under 5 MB.':reference?'Custom reference · One live request':f?'Ready for one live request · '+f.name:'Original puzzle · One live request'
 }
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
@@ -111,10 +99,10 @@ stage.ondragover=e=>{e.preventDefault();stage.classList.add('over')}
 stage.ondragleave=()=>stage.classList.remove('over')
 stage.ondrop=e=>{e.preventDefault();stage.classList.remove('over');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])}
 function decide(top,target){
- if(target<=.5)return {picks:[],message:'No match · No clear primary logo in the reference. Try a photo focused on one symbol.'}
- if(!top.length||top[0].score<=.5)return {picks:[],message:'No match found · No symbol scored above 50%.'}
+ if(target<=.5)return {picks:[],message:'No match · Try a reference with one clear subject.'}
+ if(!top.length||top[0].score<=.5)return {picks:[],message:'No match found · No item scored above 50%.'}
  if(top.length>1 && Math.round(100*top[0].score)-Math.round(100*top[1].score)<15)
-  return {picks:top.slice(0,2),message:'Uncertain · Two symbols scored too close together. Tap to compare.'}
+  return {picks:top.slice(0,2),message:'Uncertain · Two items scored too close together. Tap to compare.'}
  return {picks:top.slice(0,1),message:'Match found · #'+top[0].id}
 }
 function noMatch(detail){
@@ -124,24 +112,12 @@ function noMatch(detail){
  note.replaceChildren(title,detail)
 }
 function show(r){
- ring.removeAttribute('style')
- if(r.scene){
-  const label=r.region?'Possible visual match':'Uncertain · Could not confidently locate a match'
-  const stats=Math.round(r.score*100)+'% presence score · '+r.seconds.toFixed(2)+'s'
-  if(!r.region&&r.score<=.5)noMatch(stats)
-  else note.textContent=label+' · '+stats
-  ring.hidden=!r.region
-  if(r.region){
-   const [l,t,x,y]=r.region
-   Object.assign(ring.style,{left:l*100+'%',top:t*100+'%',width:(x-l)*100+'%',height:(y-t)*100+'%',minWidth:'0',transform:'none',borderRadius:'6px'})
-  }
-  return
- }
  const {picks,message}=decide(r.top,r.target)
  ring.hidden=true
  $('cards').replaceChildren()
- const details=(r.replay?'Saved run':('Live · '+r.seconds.toFixed(2)+'s on server · '+r.tokens.toLocaleString()+' input tokens'))+' · '+r.count.toLocaleString()+' candidates'
- if(!picks.length)noMatch(message.split(' · ')[1])
+ const details='Live · '+r.seconds.toFixed(2)+'s on server · '+r.tokens.toLocaleString()+' input tokens'+' · '+r.count.toLocaleString()+' candidates'
+ if(!r.count)noMatch('No distinct objects detected. Try a clearer background.')
+ else if(!picks.length)noMatch(message.split(' · ')[1])
  else note.textContent=message
  const info=document.createElement('div')
  info.style.cssText='font-size:13px;color:#bebec9;margin-top:6px'
@@ -157,7 +133,9 @@ function show(r){
    ring.hidden=false
    ring.style.left=(x+w/2)/board.naturalWidth*100+'%'
    ring.style.top=(y+h/2)/board.naturalHeight*100+'%'
-   ring.style.width=1.8*Math.max(w,h)/board.naturalWidth*100+'%'
+   ring.style.width=Math.min(100,Math.max(5,100*w/board.naturalWidth))+'%'
+   ring.style.height=Math.min(100,Math.max(5,100*h/board.naturalHeight))+'%'
+   ring.style.borderRadius='8px'
    for(const b of $('cards').children)b.setAttribute('aria-pressed',b===btn)
   }
   $('cards').append(btn)
@@ -166,13 +144,13 @@ function show(r){
 }
 run.onclick=async()=>{
  lock(true);ring.hidden=true;$('cards').replaceChildren()
- note.textContent=file||reference?'Pairing symbols and asking Jev…':'Replaying the original draw…'
+ note.textContent='Pairing objects and asking Jev…'
  try{
-  if(photoMode())note.textContent='Looking for your reference in the photo…'
+
   await board.decode()
   const puzzle=file||await (await fetch('/sample')).blob()
   const body=reference?new Blob([reference,puzzle]):puzzle
-  const response=await fetch(file||reference?'/search':'/search?replay=1',{method:'POST',headers:{'X-Puzzle':'1','X-Mode':$('mode').value,'X-Reference-Bytes':String(reference?.size||0)},body})
+  const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Reference-Bytes':String(reference?.size||0)},body})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   show(data)
