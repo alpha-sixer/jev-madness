@@ -1,5 +1,9 @@
 # Jev Madness
 
+[Play on Cloudflare](https://jev-madness.pages.dev/) · [Standalone Python solver](https://github.com/alpha-sixer/jev-madness/tree/main)
+
+The live site runs on Cloudflare Pages. Visitors’ browsers prepare the pairs locally, the Pages Function makes one Jev request, and D1 tracks the shared and hourly quotas. The Python server is optional. See the [Cloudflare deployment notes](cloudflare/README.md).
+
 One reference image, one search image, one Jev request. Built for [Zach’s visual search challenge](https://x.com/prodnotgod/status/2132626327610278035).
 
 **Try your own images, too.** Upload a picture of what you want to find, then a picture of where to look. We tried the seven of hearts among three playing cards. Jev found it. When we swapped it out, the app returned **No match found**. For best results, leave a little space between objects on a plain background.

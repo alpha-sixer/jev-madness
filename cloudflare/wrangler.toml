@@ -1,0 +1,8 @@
+name = "jev-madness"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jev-madness-quota"
+database_id = "f5538a30-c6f2-4526-a205-2c2ea083d11c"

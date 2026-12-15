@@ -1,0 +1,6 @@
+public/index.html
+public/_headers
+public/_worker.js
+.wrangler/
+.dev.vars*
+*.sql.local
