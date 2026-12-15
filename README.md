@@ -47,3 +47,11 @@ python mac/public.py "$HOME/jev-quota.sqlite" your-hostname.example 5188
 Only use that listener behind the configured tunnel. The service expects HTTPS browser requests from the configured origin and a Cloudflare client address. It limits dispatches to five per network address per rolling hour and 100 in total. A slot is reserved before contacting Jev. Failed upstream requests count. The total does not reset automatically. Missing or unavailable quota storage blocks searches. The counter stores timestamps and keyed hashes of network addresses, without uploaded images.
 
 The Mac worker uses the macOS sandbox interface to restrict the image process before reading uploads. The public service is for short demos. It does not provide human verification or guaranteed uptime. Stop the serving process to pause it. Run the extra tests on macOS with `python -m unittest mac.test_public`.
+
+### Tournament view
+
+The web branch displays upload, preparation and scoring status while a search runs. Progress is scoped to a random per-search ID and discarded when that request finishes. Quick searches may finish before a status refresh. The public Mac server combines extraction and pairing into one preparation stage.
+
+The opening draw shows the actual pairs, scores and neither outcomes. The replay seeds up to 16 candidates by individual score, including runners-up. Its later games illustrate that ranking and never call Jev. The original match, close-call and no-match rules determine the result. Pause, browse pairs, skip or replay from the current tab. Reduced-motion users see the result first and can step through the bracket manually.
+
+**All pairs** opens the entire original draw, including rejected pairs and the blank slot in odd draws. Scroll or enter a pair number or candidate ID. The list draws only the visible rows plus a small buffer. Opening the list pauses playback. Browsing and replay are local and never use another search.

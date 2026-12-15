@@ -14,7 +14,7 @@ h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.065em;line-height:1.08;margin
 .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pick{min-width:0;background:#19191f;border:1px solid var(--line);border-radius:16px;padding:10px;gap:12px}
 label{min-height:48px;position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .pick img,canvas{object-fit:contain;width:56px;height:56px;flex:none;border-radius:10px;background:#070709}
 label span{min-width:0;flex:1}label b,label small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 label small,footer,details,.info{color:var(--muted);font-size:13px}
@@ -46,6 +46,69 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
  #note[data-kind]{padding:13px}#cards button{font-size:13px;flex-wrap:wrap}#cards canvas{width:38px;height:38px}
  #run{margin:10px 0 14px;min-height:50px}.info{font-size:12px}
 }
+#arena{--line2:#42414e;--hot:var(--pink);border:1px solid #3a3746;border-radius:20px;margin:0 auto 16px;padding:16px;background:radial-gradient(ellipse at 100% 0%,#ff569710,transparent 62%),#17171e;scroll-margin:12px;font-variant-numeric:tabular-nums}
+#arena .row,#playback{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#badge,#clock,.cap{font:700 11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+#badge{color:var(--hot)}#badge:before{content:'';display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;margin-right:7px}
+.wait #badge:before{animation:pulse .8s infinite alternate}
+#clock,.cap{color:#bcbac9}
+#arena h2{font-size:clamp(22px,4vw,30px);line-height:1.15;letter-spacing:-.04em;margin:9px 0}
+#sub,#explain{color:#c6c4d1;font-size:13px;margin:6px 0}
+#steps{display:flex;gap:5px;margin:14px 0}
+#steps span{height:4px;flex:1;border-radius:3px;background:var(--line2)}
+#steps span.lit{background:var(--hot)}
+#tree{max-width:600px;margin:14px auto 8px}
+.matchup{display:grid;grid-template-columns:1fr 10% .95fr;grid-template-rows:repeat(2,54px);gap:6px 0;align-items:center;position:relative;margin:10px 0;animation:reveal .32s both}
+.matchup+.matchup{animation-delay:.09s}
+.team{display:flex;align-items:center;gap:7px;background:#23232d;border:1px solid #383844;border-radius:11px;padding:5px;min-width:0;font:650 14px system-ui}
+.team canvas{width:40px;height:40px}
+.team small{display:block;font:11px ui-monospace,monospace;color:#c2c1cc}
+.team.adv{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 55%,#292833);background:color-mix(in srgb,var(--hot) 6%,#15151d)}
+.team.out{grid-column:3;grid-row:1/3;justify-content:center;min-height:52px;animation:pop .35s .18s both}
+.team.empty{color:var(--muted);justify-content:center;min-height:52px;font-size:12px}
+.team:nth-child(2){grid-column:1;grid-row:2}
+.wire{position:absolute;left:46.15%;width:10.25%;height:62px;top:calc(50% - 31px);color:var(--line2);overflow:visible}
+.wire .lit{stroke:var(--hot);stroke-dasharray:120;animation:draw .45s ease-out}
+#playback{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#playback button,#replay{font-size:14px;padding:0 13px;min-width:44px}
+#skip{background:none;color:var(--pink)}
+#browse{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#c6c4d1}
+#jump{display:block;width:100%;height:30px;margin:0;accent-color:var(--pink)}
+#browse button{background:none;min-width:44px;font-size:20px}
+#replay{margin:12px auto;display:block}
+#live-pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px auto;max-width:440px}
+#live-pairs canvas{width:100%;height:auto;animation:reveal .3s}
+@keyframes pulse{to{opacity:.25}}
+@keyframes draw{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
+@media(max-width:480px){
+ #arena{padding:12px}#playback{gap:4px}#playback button{padding:0 9px}
+ .team{font-size:13px;gap:5px}.team canvas{width:36px;height:36px}
+ .team.out{flex-wrap:wrap}#run{margin-bottom:12px}
+}
+@media(max-width:360px){.team canvas{width:29px;height:29px}.team{padding:4px}.team small{font-size:10px}}
+#watch{display:flex;gap:8px;justify-content:center;margin:10px 0}
+#watch button{margin:0;flex:1;font-size:14px}
+#all{border:1px solid #4a4655}
+#gallery{background:#14141c;color:white;border:1px solid #484553;border-radius:20px;width:min(520px,96vw);max-width:96vw;height:min(86dvh,850px);padding:14px;overflow:hidden}
+#gallery[open]{display:flex;flex-direction:column;gap:10px}
+#gallery::backdrop{background:#04040bd6}
+body:has(#gallery[open]){overflow:hidden}
+.galleryHead,#findPair,.game,.side{display:flex;gap:8px;align-items:center}
+.galleryHead{justify-content:space-between;font-size:21px;letter-spacing:-.04em}
+#closeAll{width:44px;font-size:24px}
+#findPair>*{font:16px system-ui;background:#23232d;color:white;border:1px solid #42424f;min-width:0;height:44px;border-radius:10px;padding:6px}
+#findPair input{flex:1;width:65px}
+#findPair button{width:56px;background:var(--pink);color:#101014;font-weight:bold}
+#list{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;touch-action:pan-y;scrollbar-color:#706579 transparent}
+#range,#legend{font-size:12px;color:#c5c4d3;margin:0}
+#spacer{position:relative}
+.game{position:absolute;width:100%;height:84px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:20px 48px;gap:3px 6px;padding:5px 6px;border-bottom:1px solid #343440;font-size:13px;font-variant-numeric:tabular-nums}
+.game.mark{background:#392437;box-shadow:inset 3px 0 var(--pink)}
+.game>div:first-child{grid-column:span 2;display:flex;justify-content:space-between;color:#c7c5d6;font-size:12px}
+.side{border:1px solid transparent;background:#20202b;border-radius:9px;padding:4px;gap:6px;justify-content:space-evenly}
+.side canvas{height:36px;width:36px;object-fit:contain}
+.side.chosen{color:var(--green);border-color:#3d9860;background:#112920}
+@media(max-width:370px){#gallery{padding:9px}.side{font-size:12px;gap:3px}.side canvas{width:30px;height:30px}.game{padding-inline:3px}}
 @media(prefers-reduced-motion:reduce){*,*:after{animation:none!important}.searching #stage:after{display:none}}
 </style>
 <header><b><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></svg>Jev Madness</b><a href="https://x.com/prodnotgod/status/2132626327610278035">Original challenge ↗</a></header>
@@ -58,6 +121,30 @@ footer{margin-top:10px;flex-wrap:wrap}summary{cursor:pointer;padding:12px 0}deta
 <p id=quota hidden style="font-size:14px;color:#b7b7c2" role=status></p>
 <button id=run disabled><span id=action>Find with Jev</span><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 <div id=note role=status aria-live=polite></div>
+<section id=arena hidden aria-label="Tournament">
+ <div class=row><span id=badge></span><span id=clock></span></div>
+ <h2 id=round aria-live=polite></h2>
+ <div id=sub></div>
+ <div id=steps aria-hidden=true></div>
+ <div id=live-pairs hidden></div>
+ <div id=tree></div>
+ <div id=explain></div>
+ <div id=browse hidden><button id=backPair aria-label="Previous matchups">‹</button><span id=pairNum></span><button id=nextPair aria-label="Next matchups">›</button></div>
+ <input id=jump type=range aria-label="Jump through matchups" min=0 hidden>
+ <div id=playback hidden><button id=prev aria-label="Previous round">←</button><button id=pause>Pause</button><button id=next aria-label="Next round">→</button><button id=skip>Skip →</button></div>
+</section>
+<div id=watch hidden><button id=all>All pairs</button><button id=replay hidden>↻ Replay bracket</button></div><dialog id=gallery aria-labelledby=allTitle>
+ <div class=galleryHead><strong id=allTitle>All pairs</strong><button id=closeAll aria-label="Close all pairs">×</button></div>
+ <form id=findPair>
+  <select id=by aria-label="Look up by"><option value="pair">Pair #</option><option value="id">Candidate #</option></select>
+  <input id=number type=number min=1 step=1 inputmode=numeric required aria-label="Number">
+  <button>Go</button>
+ </form>
+ <div id=range aria-live=polite></div>
+ <div id=list tabindex=0 aria-label="Original matchups, scroll vertically"><div id=spacer></div></div>
+ <p id=legend>Green marks Jev’s pick. Each score belongs to its original pair.</p>
+</dialog>
+
 <div id=stage hidden><img id=board alt="Image being searched"><div id=ring hidden></div></div>
 <div id=cards></div>
 <footer><span>JPG or PNG · 5 MB per image</span><a href="https://github.com/alpha-sixer/jev-madness">GitHub ↗</a></footer>
@@ -86,12 +173,12 @@ function lock(value){
  $('action').textContent=value?'Working…':closedDemo?'Demo closed':'Find with Jev'
  busy=value
  for(const id of ['file','clearSearch','ref','reset'])$(id).disabled=value
- run.disabled=closedDemo||value||!file||!reference
+ run.disabled=closedDemo||value||!file||!reference||!arena.hidden
 }
 async function load(f,ref=false){
  if(!f||busy)return
 
- clearResult();lock(true)
+ hideDraw();clearResult();lock(true)
  const img=new Image()
  img.src=URL.createObjectURL(f)
  note.textContent='Reading '+f.name+'…'
@@ -113,6 +200,7 @@ async function load(f,ref=false){
  }finally{URL.revokeObjectURL(img.src)}
 }
 function setImage(ref,blob,name){
+ hideDraw()
  clearResult()
  const preview=$(ref?'preview':'thumb')
  if(preview.src)URL.revokeObjectURL(preview.src)
@@ -168,10 +256,7 @@ function show(r){
  info.textContent=r.count.toLocaleString()+' candidates · '+r.seconds.toFixed(2)+'s · '+r.tokens.toLocaleString()+' input tokens'
  note.append(info)
  for(const item of picks){
-  const [x,y,w,h]=item.box, tile=document.createElement('canvas'),btn=document.createElement('button')
-  tile.width=tile.height=76
-  const s=62/Math.max(w,h)
-  tile.getContext('2d').drawImage(board,x,y,w,h,(76-w*s)/2,(76-h*s)/2,w*s,h*s)
+  const [x,y,w,h]=item.box, tile=crop(item.box),btn=document.createElement('button')
   btn.append(tile,'#'+item.id+' · '+Math.round(item.score*100)+'%')
   btn.onclick=()=>{
    ring.hidden=false
@@ -186,20 +271,258 @@ function show(r){
  }
  if(picks.length===1)$('cards').firstChild.click()
 }
+// A short-lived progress ID belongs only to this request. No images are polled.
+const arena=$('arena'), reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let timer,roundIndex=0,page=0,paused=false,last=null,rounds=[]
+const pct=v=>Math.round(v*100)+'%'
+function crop(box){
+ const [x,y,w,h]=box,c=document.createElement('canvas'),s=88/Math.max(w,h)
+ c.width=c.height=104
+ c.getContext('2d').drawImage(board,x,y,w,h,(104-w*s)/2,(104-h*s)/2,w*s,h*s)
+ return c
+}
+function meter(n,total){
+ $('steps').replaceChildren(...Array.from({length:total},(_,i)=>{
+  const bar=document.createElement('span')
+  if(i<=n)bar.className='lit'
+  return bar
+ }))
+}
+function hideDraw(){
+ clearTimeout(timer)
+ arena.hidden=$('watch').hidden=$('replay').hidden=true
+ last=null;rounds=[]
+}
+function focusDraw(){
+ if(arena.getBoundingClientRect().bottom>innerHeight-72||arena.getBoundingClientRect().top<0)
+  arena.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
+}
+function track(ticket){
+ const start=performance.now()
+ let active=true,phase=-1,timeout
+ arena.hidden=false;arena.className='wait'
+ arena.style.setProperty('--hot','var(--pink)')
+ $('tree').replaceChildren()
+ $('live-pairs').hidden=$('playback').hidden=$('browse').hidden=$('jump').hidden=true
+ $('badge').textContent='Live search'
+ $('explain').textContent='One request to Jev. Scores arrive together.'
+ const tick=()=>$('clock').textContent=((performance.now()-start)/1000).toFixed(1)+'s'
+ tick()
+ const interval=setInterval(tick,100)
+ function update(data){
+  const i=['upload','extracting','pairing','judging'].indexOf(data.stage)
+  if(i<=phase)return
+  phase=i;meter(i,4)
+  $('round').textContent=['Sending images','Finding candidates','Setting matchups','Jev is judging'][i]
+  $('sub').textContent=i<2?['Uploading both images…','Separating objects and building pairs…'][i]:
+   data.count.toLocaleString()+' candidates · '+Math.ceil(data.count/2).toLocaleString()+' pairs'
+  if(data.preview){
+   $('live-pairs').hidden=false
+   $('live-pairs').replaceChildren(...data.preview.map(([id,box])=>crop(box)))
+   $('explain').textContent='First draw preview · Waiting for all scores.'
+  }
+ }
+ update({stage:'upload'})
+ async function poll(){
+  try{
+   const r=await fetch('/progress',{headers:{'X-Draw':ticket},cache:'no-store'})
+   if(r.ok){const data=await r.json();if(active)update(data)}
+  }catch{} // The search can finish even when a status update is lost.
+  if(active)timeout=setTimeout(poll,370)
+ }
+ timeout=setTimeout(poll,200)
+ return ()=>{active=false;clearTimeout(timeout);clearInterval(interval);arena.className=''}
+}
+
+// The opening draw is real. Later rounds illustrate the existing score ranking only.
+function bracket(r){
+ const entries=r.order.map((j,i)=>({id:j+1,box:r.boxes[j],score:r.scores[i],pair:i>>1}))
+ const draw=r.neither.map((neither,i)=>{
+  const [a,b]=entries.slice(2*i,2*i+2)
+  const best=b&&b.score>a.score?b:a
+  return {a,b,win:best.score>neither&&a.score!==b?.score?best:null,neither}
+ })
+ const sorted=entries.slice().sort((a,b)=>b.score-a.score)
+ const list=[{name:'Opening draw',games:draw,focus:sorted[0].pair}]
+ if(!r.top.length||sorted[0].score<=.5||entries.length<=2)return list
+ const n=Math.min(16,2**Math.ceil(Math.log2(entries.length)))
+ let seeds=[0,1]
+ for(let size=4;size<=n;size*=2)seeds=seeds.flatMap(i=>[i,size-1-i])
+ let field=seeds.map(i=>sorted[i])
+ while(field.length>1){
+  const games=[]
+  for(let i=0;i<field.length;i+=2){
+   const a=field[i],b=field[i+1]
+   const close=field.length===2&&decide(r.top,r.target).picks.length===2
+   games.push({a,b,win:close?null:!b||a.score>=b.score?a:b,close})
+  }
+  list.push({name:({16:'Sweet 16',8:'Elite Eight',4:'Final Four',2:'Final'})[field.length],games,focus:0})
+  field=games.map(g=>g.win)
+ }
+ return list
+}
+function team(item,fallback,classes){
+ const el=document.createElement('div')
+ el.className='team '+classes
+ if(!item){el.classList.add('empty');el.textContent=fallback;return el}
+ const txt=document.createElement('span'),id=document.createElement('small')
+ id.textContent='#'+item.id
+ txt.append(id,pct(item.score));el.append(crop(item.box),txt)
+ return el
+}
+function matchup({a,b,win,neither,close}){
+ const row=document.createElement('div')
+ row.className='matchup'
+ const rejected=close?'Close call':neither>=Math.max(a.score,b?.score||0)?'Neither · '+pct(neither):'Tie'
+ row.append(team(a,'Bye',win===a?'adv':''),team(b,'Bye',win&&win===b?'adv':''),
+   team(win,rejected,'out '+(win?'adv':'')))
+ row.insertAdjacentHTML('beforeend','<svg class="wire" viewBox="0 0 40 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1H20V61H0M20 31H40"/>'+
+  (win?'<path class="lit" d="M0 '+(win===a?'1':'61')+'H20V31H40"/>':'')+'</svg>')
+ return row
+}
+function schedule(){
+ clearTimeout(timer)
+ $('pause').textContent=paused?'Play':'Pause'
+ if(!paused)timer=setTimeout(()=>advance(1),roundIndex===0?1650:1350)
+}
+function render(){
+ const {name,games}=rounds[roundIndex],start=page*2
+ const opening=roundIndex===0
+ $('badge').textContent=opening?'Jev · Actual pairs':'Replay · By score'
+ $('clock').textContent=(roundIndex+1)+' / '+rounds.length
+ const winner=name==='Final'&&!games[0].close
+ arena.style.setProperty('--hot',winner?'var(--green)':'var(--pink)')
+ $('round').textContent=winner?'Championship game':name
+ $('sub').textContent=opening?last.count.toLocaleString()+' candidates · '+games.length.toLocaleString()+' pairs':'Highest scores advance · No new Jev calls'
+ $('explain').textContent=opening?'Each pair was judged against the reference. Both can lose.':'Top '+Math.min(16,last.count)+' by score. These matchups illustrate the ranking.'
+ meter(roundIndex,rounds.length)
+ $('tree').replaceChildren(...games.slice(start,start+2).map(matchup))
+ $('jump').hidden=games.length<=10
+ $('jump').max=Math.ceil(games.length/2)-1
+ $('jump').value=page
+ $('browse').hidden=games.length<=2
+ $('pairNum').textContent='Pairs '+(start+1)+'–'+Math.min(start+2,games.length)+' of '+games.length
+ $('backPair').disabled=page===0
+ $('nextPair').disabled=start+2>=games.length
+ $('prev').disabled=roundIndex===0
+ $('next').setAttribute('aria-label',roundIndex===rounds.length-1?'Show result':'Next round')
+ $('next').textContent=roundIndex===rounds.length-1?'Result':'→'
+ schedule()
+}
+function finish(){
+ clearTimeout(timer)
+ arena.hidden=true
+ run.disabled=closedDemo||busy||!file||!reference
+ show(last)
+ $('replay').hidden=false
+ if(note.getBoundingClientRect().top<0)note.scrollIntoView({block:'start'})
+}
+function advance(by){
+ roundIndex+=by
+ if(roundIndex>=rounds.length)return finish()
+ page=Math.floor(rounds[roundIndex].focus/2)
+ render()
+}
+function play(){
+ run.disabled=true
+ clearResult()
+ arena.hidden=false
+ $('live-pairs').hidden=$('replay').hidden=true
+ $('playback').hidden=false
+ arena.style.setProperty('--hot','var(--pink)')
+ paused=reduced.matches;roundIndex=-1
+ advance(1);focusDraw()
+}
+$('jump').oninput=()=>{paused=true;page=Number($('jump').value);render()}
+$('skip').onclick=finish
+$('pause').onclick=()=>{paused=!paused;schedule()}
+$('replay').onclick=play
+$('prev').onclick=()=>{paused=true;advance(-1)}
+$('next').onclick=()=>{paused=true;advance(1)}
+$('backPair').onclick=()=>{paused=true;page--;render()}
+$('nextPair').onclick=()=>{paused=true;page++;render()}
+// Keep the full draw scrollable, but only paint rows near the phone viewport.
+const gallery=$('gallery'), list=$('list'), spacer=$('spacer'), rowHeight=84
+let marked=-1,firstPainted=-1
+function drawList(){
+ if(!gallery.open||!last)return
+ const games=rounds[0].games, first=Math.floor(list.scrollTop/rowHeight)
+ const end=Math.min(games.length,Math.ceil((list.scrollTop+list.clientHeight)/rowHeight))
+ if(first===firstPainted&&spacer.childElementCount)return
+ firstPainted=first
+ $('range').textContent='Pairs '+(first+1)+'–'+end+' of '+games.length+' · Original draw'
+ const fragment=document.createDocumentFragment()
+ for(let i=Math.max(0,first-4);i<Math.min(games.length,end+4);i++){
+  const {a,b,win,neither}=games[i]
+  const row=document.createElement('div'),head=document.createElement('div'),outcome=document.createElement('span')
+  row.className='game'+(marked===i?' mark':'')
+  row.style.top=i*rowHeight+'px'
+  outcome.textContent=(win?'#'+win.id+' picked':neither>=Math.max(a.score,b?.score||0)?'Both out':'Tie')+' · Neither '+pct(neither)
+  head.append('Pair '+(i+1),outcome);row.append(head)
+  for(const entry of [a,b]){
+   const side=document.createElement('div')
+   side.className='side'+(entry&&entry===win?' chosen':'')
+   if(entry)side.append(crop(entry.box),'#'+entry.id+'  '+pct(entry.score))
+   else side.textContent='Blank'
+   row.append(side)
+  }
+  fragment.append(row)
+ }
+ spacer.replaceChildren(fragment)
+}
+function jumpTo(i){
+ marked=i;firstPainted=-1
+ list.scrollTop=Math.max(0,i*rowHeight-(list.clientHeight-rowHeight)/2)
+ drawList()
+}
+$('all').onclick=()=>{
+ if(!last)return
+ if(!arena.hidden){paused=true;schedule()}
+ const games=rounds[0].games
+ spacer.style.height=games.length*rowHeight+'px'
+ $('allTitle').textContent='All '+games.length.toLocaleString()+' pairs'
+ $('number').value=''
+ $('by').value='pair';$('by').onchange()
+ gallery.showModal();jumpTo(0)
+}
+$('by').onchange=()=>{
+ const max=$('by').value==='pair'?rounds[0].games.length:last.count
+ $('number').max=max;$('number').placeholder='1–'+max;$('number').value=''
+}
+$('findPair').onsubmit=e=>{
+ e.preventDefault()
+ const n=Number($('number').value)-1
+ if(!Number.isInteger(n)||n<0||n>=Number($('number').max))return
+ $('number').blur()
+ jumpTo($('by').value==='pair'?n:Math.floor(last.order.indexOf(n)/2))
+}
+$('closeAll').onclick=()=>gallery.close()
+gallery.onclose=()=>spacer.replaceChildren()
+list.onscroll=drawList
+window.addEventListener('resize',()=>{firstPainted=-1;drawList()})
 run.onclick=async()=>{
  if(closedDemo||busy||!reference||!file)return
- clearResult();lock(true)
+ hideDraw();clearResult();lock(true)
  $('action').textContent='Searching…'
+ const ticket=crypto.randomUUID().replaceAll('-','')
+ let stop
  try{
 
   await board.decode()
   const body=new Blob([reference,file])
-  const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Reference-Bytes':String(reference.size)},body})
+  stop=track(ticket)
+  const response=await fetch('/search',{method:'POST',headers:{'X-Puzzle':'1','X-Draw':ticket,'X-Reference-Bytes':String(reference.size)},body})
   if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Connection interrupted. Check the remaining searches before retrying.')
   const data=await response.json()
   availability(data.remaining)
   if(!response.ok)throw Error(data.error)
-  show(data)
- }catch(e){note.textContent=e.message}finally{lock(false)}
+  stop()
+  if(!data.count||!data.order){arena.hidden=true;show(data);return}
+  last=data;rounds=bracket(data)
+  $('watch').hidden=false
+  $('all').textContent='All pairs ('+rounds[0].games.length+')'
+  if(reduced.matches)finish()
+  else play()
+ }catch(e){hideDraw();note.textContent=e.message}finally{stop?.();lock(false)}
 }
 </script></html>

@@ -20,12 +20,14 @@ from waitress import serve
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from solver import rank, ask
+import tournament
+from solver import ask
 
 LIMIT = 100
 HOURLY = 5
 MB = 1024*1024
 app = Flask(__name__,static_folder=None)
+tournament.install(app)
 app.config['MAX_CONTENT_LENGTH'] = 10*MB
 slots = threading.BoundedSemaphore(2)
 
@@ -129,7 +131,9 @@ def search():
         if not size or not 0<size<=5*MB or not 0<(request.content_length or 0)-size<=5*MB:
             return {'error':'Choose two images of up to 5 MB each.'},400
         try:
-            work=prepare(request.get_data(),size)
+            data=request.get_data()
+            tournament.progress('extracting')
+            work=prepare(data,size)
         except (ValueError,subprocess.TimeoutExpired):
             return {'error':'Use smaller JPG or PNG files with clear, separated objects.'},400
         if not work:
@@ -138,12 +142,10 @@ def search():
         denial=blocked(quota(db,visitor,reserve=True))
         if denial:return denial
         try:
+            tournament.judging(boxes,order)
             result=ask(payload,app.config['KEY'])
-            answers=result['answers']
-            target=answers['target']['noul']
-            top=rank(boxes,order,answers)[:3] if target>.5 else []
-            return dict(top=top,target=target,count=len(boxes),seconds=time.monotonic()-start,
-                        tokens=result['usage']['input_tokens'],remaining=quota(db))
+            output=tournament.result(boxes,order,result,time.monotonic()-start)
+            return dict(**output,remaining=quota(db))
         except (requests.RequestException,KeyError,ValueError):
             return {'error':'Jev could not complete the search. This attempt counted toward the limit.'},502
     finally:

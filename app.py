@@ -8,9 +8,11 @@ import numpy as np
 import requests
 from flask import Flask, request
 
-from solver import ask, build, extract, rank
+import tournament
+from solver import ask, build, extract
 
 app = Flask(__name__, static_folder=None)
+tournament.install(app)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 
@@ -35,19 +37,18 @@ def search():
         image = cv.imdecode(np.frombuffer(data, np.uint8), cv.IMREAD_COLOR | cv.IMREAD_IGNORE_ORIENTATION)
         if image is None or image.shape[0] * image.shape[1] > 4000000:
             raise ValueError("Use a valid image up to 4 megapixels.")
+        tournament.progress('extracting')
         boxes = extract(image)
         if not boxes:
             return dict(top=[], count=0, tokens=0, seconds=time.perf_counter()-start)
         key = os.getenv("TYPESAFE_API_KEY")
         if not key:
             return {"error": "Live search needs a TypeSafe key on the server."}, 503
+        tournament.progress('pairing',count=len(boxes))
         order, payload = build(image, boxes, reference)
+        tournament.judging(boxes,order)
         result = ask(payload, key)
-        answers = result["answers"]
-        target = answers["target"]["noul"]
-        top = rank(boxes, order, answers)[:3] if target > 0.5 else []
-        return dict(top=top, target=target, count=len(boxes), seconds=time.perf_counter()-start,
-                    tokens=result["usage"]["input_tokens"])
+        return tournament.result(boxes, order, result, time.perf_counter()-start)
     except ValueError as e:
         return {"error": str(e)}, 400
     except cv.error:

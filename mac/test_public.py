@@ -61,3 +61,33 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual(r.json['remaining'],99)
         self.assertNotIn(b'FAKE_ONLY',r.data)
         self.assertEqual(api.call_count,1)
+
+    @patch.object(server,'ask')
+    @patch.object(server,'prepare')
+    def test_live_draw(self,prepare,ask):
+        ticket='ab'*16
+        self.headers['X-Draw']=ticket
+        boxes=[[0,0,20,20],[30,0,20,20],[60,0,20,20]]
+        def stage():
+            return server.app.test_client().get('/progress',headers=self.headers).json
+        def detect(*args):
+            self.assertEqual(stage()['stage'],'extracting')
+            return boxes,[2,0,1],{}
+        def score(*args):
+            self.assertEqual(stage()['stage'],'judging')
+            self.assertEqual(stage()['preview'][0],[3,boxes[2]])
+            self.assertEqual(self.client.get('/progress',headers={'Host':'demo.test'}).json,{})
+            return {'usage':{'input_tokens':123},'answers':{
+                'q0':{'probabilities':{'left':.1,'right':.1,'neither':.8}},
+                'q1':{'probabilities':{'left':.9,'right':.01,'neither':.09}},
+                'target':{'noul':.98}}}
+        prepare.side_effect=detect
+        ask.side_effect=score
+        r=self.client.post('/search',headers=self.headers,data=b'x'*20)
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json['scores'],[.1,.1,.9])
+        self.assertEqual(r.json['neither'],[.8,.09])
+        self.assertEqual(r.json['top'][0]['id'],2)
+        self.assertEqual(stage(),{})
+        ask.assert_called_once()
+        self.assertEqual(server.quota(self.path),99)
