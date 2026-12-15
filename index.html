@@ -173,7 +173,7 @@ function lock(value){
  $('action').textContent=value?'Working…':closedDemo?'Demo closed':'Find with Jev'
  busy=value
  for(const id of ['file','clearSearch','ref','reset'])$(id).disabled=value
- run.disabled=closedDemo||value||!file||!reference||!arena.hidden
+ run.disabled=closedDemo||value||!file||!reference||(!arena.hidden&&!finished)
 }
 async function load(f,ref=false){
  if(!f||busy)return
@@ -273,7 +273,7 @@ function show(r){
 }
 // A short-lived progress ID belongs only to this request. No images are polled.
 const arena=$('arena'), reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let timer,roundIndex=0,page=0,paused=false,last=null,rounds=[]
+let timer,roundIndex=0,page=0,paused=false,finished=false,last=null,rounds=[]
 const pct=v=>Math.round(v*100)+'%'
 function crop(box){
  const [x,y,w,h]=box,c=document.createElement('canvas'),s=88/Math.max(w,h)
@@ -405,13 +405,26 @@ function render(){
  $('backPair').disabled=page===0
  $('nextPair').disabled=start+2>=games.length
  $('prev').disabled=roundIndex===0
- $('next').setAttribute('aria-label',roundIndex===rounds.length-1?'Show result':'Next round')
- $('next').textContent=roundIndex===rounds.length-1?'Result':'→'
+ const final=roundIndex===rounds.length-1
+ $('pause').hidden=$('skip').hidden=finished
+ $('playback').hidden=finished&&rounds.length===1
+ $('next').disabled=finished&&final
+ $('next').setAttribute('aria-label',final&&!finished?'Show result':'Next round')
+ $('next').textContent=final&&!finished?'Result':'→'
+ if(finished){
+  $('prev').textContent='← Previous'
+  $('next').textContent='Next →'
+ }else $('prev').textContent='←'
  schedule()
 }
 function finish(){
  clearTimeout(timer)
- arena.hidden=true
+ finished=paused=true
+ arena.hidden=false
+ $('live-pairs').hidden=true
+ roundIndex=rounds.length-1
+ page=Math.floor(rounds[roundIndex].focus/2)
+ render()
  run.disabled=closedDemo||busy||!file||!reference
  show(last)
  $('replay').hidden=false
@@ -424,6 +437,7 @@ function advance(by){
  render()
 }
 function play(){
+ finished=false
  run.disabled=true
  clearResult()
  arena.hidden=false
