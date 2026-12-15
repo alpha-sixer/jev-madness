@@ -2,6 +2,12 @@
 
 One reference image, one search image, one Jev request. Built for [Zach’s visual search challenge](https://x.com/prodnotgod/status/2132626327610278035).
 
+**Try your own images, too.** Upload a picture of what you want to find, then a picture of where to look. We tried the seven of hearts among three playing cards. Jev found it. When we swapped it out, the app returned **No match found**. For best results, leave a little space between objects on a plain background.
+
+## How the tournament fits into one call
+
+The code separates the objects and pairs them up. Jev compares each pair with the same reference and picks left, right, or neither. Since no matchup depends on another game’s winner, all the pairs go into one request. The app ranks the objects by Jev’s scores and highlights a winner only when there’s a clear lead.
+
 ## Try it locally
 
 Use Python 3.12 on macOS or Linux. Enter your TypeSafe key at the hidden prompt. Keep it out of source control.
