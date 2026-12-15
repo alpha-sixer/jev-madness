@@ -23,6 +23,8 @@ button:hover{filter:brightness(1.18)}button:disabled{opacity:.45;cursor:default}
 #status:not(:empty){width:100%;color:#a5f8d7;letter-spacing:0;overflow-wrap:anywhere}
 #status:empty{display:none}
 #choose:focus-within{outline:2px solid pink}
+#note .no-match{display:block;color:#ff626b;font-size:26px;font-weight:800;line-height:1.2;margin-bottom:5px}
+#note:has(.no-match){color:#dddde5}
 </style>
 <header><span><em>◆</em> &nbsp;Jev Madness</span><small>01 / VISUAL SEARCH</small></header>
 <h1>Find the <em>match.</em></h1>
@@ -115,11 +117,19 @@ function decide(top,target){
   return {picks:top.slice(0,2),message:'Uncertain · Two symbols scored too close together. Tap to compare.'}
  return {picks:top.slice(0,1),message:'Match found · #'+top[0].id}
 }
+function noMatch(detail){
+ const title=document.createElement('strong')
+ title.className='no-match'
+ title.textContent='No match found'
+ note.replaceChildren(title,detail)
+}
 function show(r){
  ring.removeAttribute('style')
  if(r.scene){
-  const label=r.region?'Possible visual match':r.score<=.5?'No match found':'Uncertain · Could not confidently locate a match'
-  note.textContent=label+' · '+Math.round(r.score*100)+'% presence score · '+r.seconds.toFixed(2)+'s'
+  const label=r.region?'Possible visual match':'Uncertain · Could not confidently locate a match'
+  const stats=Math.round(r.score*100)+'% presence score · '+r.seconds.toFixed(2)+'s'
+  if(!r.region&&r.score<=.5)noMatch(stats)
+  else note.textContent=label+' · '+stats
   ring.hidden=!r.region
   if(r.region){
    const [l,t,x,y]=r.region
@@ -131,7 +141,8 @@ function show(r){
  ring.hidden=true
  $('cards').replaceChildren()
  const details=(r.replay?'Saved run':('Live · '+r.seconds.toFixed(2)+'s on server · '+r.tokens.toLocaleString()+' input tokens'))+' · '+r.count.toLocaleString()+' candidates'
- note.textContent=message
+ if(!picks.length)noMatch(message.split(' · ')[1])
+ else note.textContent=message
  const info=document.createElement('div')
  info.style.cssText='font-size:13px;color:#bebec9;margin-top:6px'
  info.textContent=details
